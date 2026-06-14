@@ -1,0 +1,36 @@
+name: docs-check
+
+# Wave 0 doc-existence gate (DATA-07): the retain/evaporate retention policy MUST
+# exist as an inspectable design artifact. This CI job fails if
+# docs/retention-policy.md is missing or empty. Non-watch shell check only.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  retention-policy-exists:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Assert docs/retention-policy.md exists and is non-empty
+        run: |
+          set -euo pipefail
+          DOC="docs/retention-policy.md"
+          if [ ! -s "$DOC" ]; then
+            echo "::error::$DOC is missing or empty (DATA-07 retention policy required)."
+            exit 1
+          fi
+          # Sanity: the policy must answer the retain question and the no-audio rule.
+          if ! grep -qi 'retain' "$DOC"; then
+            echo "::error::$DOC must describe what is retained (retain/evaporate policy)."
+            exit 1
+          fi
+          if ! grep -qi 'audio' "$DOC"; then
+            echo "::error::$DOC must state the no-audio-blob rule (D-06)."
+            exit 1
+          fi
+          echo "OK: $DOC present, non-empty, and covers retain + no-audio."
