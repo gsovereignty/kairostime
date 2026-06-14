@@ -1,0 +1,14 @@
+# Node / frontend
+node_modules/
+dist/
+.DS_Store
+*.local
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# Local databases
+*.db
+*.db-journal
+*.db-wal

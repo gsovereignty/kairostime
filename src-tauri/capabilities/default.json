@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Minimal capability set: the WebView may invoke only the capture/list commands. No raw SQL or filesystem access is exposed (V4 / T-00-03).",
+  "windows": ["main"],
+  "permissions": [
+    "core:default"
+  ]
+}

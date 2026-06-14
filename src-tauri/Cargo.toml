@@ -1,0 +1,56 @@
+[package]
+name = "kairostime-tauri"
+version = "0.1.0"
+description = "Kairostime — local-first sovereign daily companion"
+authors = ["Kairostime"]
+edition = "2021"
+rust-version = "1.83"
+
+# The library is what `cargo test` exercises; main.rs is a thin binary wrapper.
+[lib]
+name = "kairostime_tauri"
+crate-type = ["staticlib", "cdylib", "rlib"]
+# Tauri injects `--check-cfg` flags via its build script that rustdoc rejects on
+# stable; this harness crate ships no doctests, so disable them rather than
+# require nightly's `-Z unstable-options`.
+doctest = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+
+# DB access lives in the harness only — the WebView never touches SQL.
+# sqlx is pinned to the 0.8 floor (CLAUDE.md lock + Pitfall 4: do NOT bump to 0.9
+# while tauri-plugin-sql is built against the 0.8 line).
+sqlx = { version = "0.8", features = ["sqlite", "runtime-tokio"] }
+# The store's own connection uses rusqlite because sqlite-vec is a loadable C
+# extension and rusqlite exposes extension loading ergonomically (resolves the
+# RESEARCH Open-Question-1 / Assumption A3 spike in favour of rusqlite for the
+# store connection; sqlx stays for the plugin compatibility floor).
+rusqlite = { version = "0.32", features = ["bundled"] }
+sqlite-vec = "0.1"
+
+uuid = { version = "1", features = ["v7"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "2"
+anyhow = "1"
+
+# Transitive-dependency unification: `brotli 8.0.3` (pulled by Tauri's codegen)
+# requires `alloc-no-stdlib 2.x`, but `alloc-stdlib 0.2.3` bumped to
+# `alloc-no-stdlib 3.0`, leaving two incompatible versions in one crate and
+# breaking the build. Pin both to the 2.x-compatible line so brotli compiles.
+alloc-no-stdlib = "=2.0.4"
+alloc-stdlib = "=0.2.2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[features]
+# default Tauri custom-protocol feature for production builds
+custom-protocol = ["tauri/custom-protocol"]
