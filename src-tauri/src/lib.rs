@@ -19,6 +19,11 @@ use store::clock::{Clock, SystemClock};
 use store::ids::new_actor_id;
 use store::Store;
 
+/// The OS-global capture hotkey chord (D-05). `CmdOrCtrl+Shift+Space` summons
+/// the always-on-top quick-capture popup from anywhere, even with another app
+/// focused. Recorded in the SUMMARY so the human-verify step uses the right key.
+const CAPTURE_HOTKEY: &str = "CmdOrCtrl+Shift+Space";
+
 /// Run the tickler sweep once per calendar day (D-09 catch-up). Compares the
 /// clock's today against the last-swept date held in `state`; sweeps + records
 /// the date only when the day has rolled over. The sweep itself is silent
@@ -54,8 +59,11 @@ fn db_path(app: &tauri::App) -> String {
 /// Build and run the Tauri application.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
+
     tauri::Builder::default()
         .plugin(tauri_plugin_sql::Builder::default().build())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
             use tauri::Manager;
             let path = db_path(app);
@@ -95,6 +103,29 @@ pub fn run() {
                         sweep_if_new_day(&state, &SystemClock);
                     }
                 });
+            }
+
+            // D-05 — global-hotkey quick-capture popup. Register an OS-global
+            // chord that summons the dedicated always-on-top `capture` window
+            // even when the main app is not focused. The window is defined in
+            // tauri.conf.json (decorations off, hidden at launch, always-on-top).
+            //
+            // Ordering matters: `show()` → `set_focus()` → `set_always_on_top(true)`.
+            // Calling set_always_on_top before show/focus silently no-ops on some
+            // platforms (tauri#9439, RESEARCH Pitfall 5).
+            {
+                use tauri::Manager;
+                let shortcut: Shortcut = CAPTURE_HOTKEY
+                    .parse()
+                    .expect("capture hotkey chord must parse");
+                app.global_shortcut()
+                    .on_shortcut(shortcut, |app, _sc, _ev| {
+                        if let Some(win) = app.get_webview_window("capture") {
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                            let _ = win.set_always_on_top(true); // AFTER show+focus (#9439)
+                        }
+                    })?;
             }
             Ok(())
         })

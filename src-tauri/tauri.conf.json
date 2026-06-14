@@ -16,6 +16,19 @@
         "width": 900,
         "height": 700,
         "resizable": true
+      },
+      {
+        "label": "capture",
+        "title": "Quick Capture",
+        "url": "index.html?window=capture",
+        "width": 520,
+        "height": 140,
+        "resizable": false,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "visible": false,
+        "center": true,
+        "skipTaskbar": true
       }
     ],
     "security": {

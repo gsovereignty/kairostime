@@ -21,6 +21,9 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+# OS-global capture hotkey (D-05). `GlobalShortcutExt` summons the always-on-top
+# `capture` popup window even when the main app is not focused.
+tauri-plugin-global-shortcut = "2"
 
 # DB access lives in the harness only — the WebView never touches SQL.
 # sqlx is pinned to the 0.8 floor (CLAUDE.md lock + Pitfall 4: do NOT bump to 0.9

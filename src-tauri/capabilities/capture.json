@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "capture",
+  "description": "Scoped capability for the always-on-top quick-capture popup window (D-05). It may use the global-shortcut plugin and invoke only the capture_text command via the core default ACL — no raw SQL, no filesystem, no other commands (V4 / T-00-08, minimum capabilities).",
+  "windows": ["capture"],
+  "permissions": [
+    "core:default",
+    "global-shortcut:default"
+  ]
+}
