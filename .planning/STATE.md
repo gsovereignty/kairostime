@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 00-01-PLAN.md
-last_updated: "2026-06-14T15:48:36Z"
-last_activity: 2026-06-14 -- Completed Phase 00 Plan 01 (Walking Skeleton)
+stopped_at: Completed 00-03-PLAN.md
+last_updated: "2026-06-15T00:00:00Z"
+last_activity: 2026-06-15 -- Completed Phase 00 Plan 03 (Deterministic Tickler)
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 4
-  completed_plans: 1
-  percent: 25
+  completed_plans: 2
+  percent: 50
 ---
 
 # Project State
@@ -26,29 +26,29 @@ See: .planning/PROJECT.md (updated 2026-06-14)
 ## Current Position
 
 Phase: 00 (deterministic-foundation) — EXECUTING
-Plan: 2 of 4
-Status: Executing Phase 00 (Plan 01 complete)
-Last activity: 2026-06-14 -- Completed Phase 00 Plan 01 (Walking Skeleton)
+Plan: 3 of 4
+Status: Executing Phase 00 (Plans 01, 03 complete; 02 pending)
+Last activity: 2026-06-15 -- Completed Phase 00 Plan 03 (Deterministic Tickler)
 
-Progress: [██░░░░░░░░] 25%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 1
-- Average duration: ~25 min
-- Total execution time: ~25 min
+- Total plans completed: 2
+- Average duration: ~22 min
+- Total execution time: ~45 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 00 | 1 | ~25 min | ~25 min |
+| 00 | 2 | ~45 min | ~22 min |
 
 **Recent Trend:**
 
-- Last 5 plans: 00-01 (~25 min, recovery close-out)
+- Last 5 plans: 00-01 (~25 min, recovery close-out), 00-03 (~20 min, tickler)
 - Trend: —
 
 *Updated after each plan completion*
@@ -67,6 +67,10 @@ Recent decisions affecting current work:
 - [00-01]: Store connection uses rusqlite (bundled) + sqlite-vec for the loadable vector extension; sqlx 0.8 retained only as the tauri-plugin-sql floor (resolves Open-Question-1 / A3)
 - [00-01]: sqlite-vec co-located in the same .db file (shape reserved, no vec0 query in Phase 0) — chosen over LanceDB for one-file portability; resolves the Phase 0 vector-store spike blocker
 - [00-01]: Per-field LWW field_stamps registers make the single-actor fold commutative — the exact seam a real CRDT engine (Loro) replaces later with no schema rewrite
+- [00-03]: Soft tickler defer vs hard calendar are DISTINCT concerns over the one items table (D-08) — distinction lives in kind ('calendar') + payload + which view renders, never a soft/hard boolean
+- [00-03]: The tickler sweep is an op-log writer — emits one resurface op per due item (status→active + payload.resurfaced=true), never an in-place UPDATE/DELETE; deterministic + idempotent against the injectable Clock
+- [00-03]: v_inbox redefined to surface resurfaced active items so swept tasks/fragments reappear in the inbox without being kind='capture' (D-07)
+- [00-03]: last-swept date tracked in-memory in AppState (not a SQL meta table) to keep the D-08/DATA-05 no-new-base-table invariant; sweep idempotency makes a missed/duplicate run harmless
 
 ### Pending Todos
 
@@ -92,6 +96,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-14T14:01:58.326Z
-Stopped at: Phase 0 context gathered
-Resume file: .planning/phases/00-deterministic-foundation/00-CONTEXT.md
+Last session: 2026-06-15T00:00:00Z
+Stopped at: Completed 00-03-PLAN.md (Deterministic Tickler)
+Resume file: None

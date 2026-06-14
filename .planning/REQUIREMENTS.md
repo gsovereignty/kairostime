@@ -58,10 +58,10 @@ Requirements for the first milestone (spec Phases 0–3, daily/weekly/monthly rh
 
 ### Tickler
 
-- [ ] **TICK-01**: User can set `defer_until` on any item
-- [ ] **TICK-02**: A daily sweep resurfaces due deferred items into the inbox
-- [ ] **TICK-03**: Soft/reversible defers (tickler) are kept visibly distinct from the hard calendar landscape
-- [ ] **TICK-04**: Someday/Maybe items can be tickled back so nothing rots silently
+- [x] **TICK-01**: User can set `defer_until` on any item
+- [x] **TICK-02**: A daily sweep resurfaces due deferred items into the inbox
+- [x] **TICK-03**: Soft/reversible defers (tickler) are kept visibly distinct from the hard calendar landscape
+- [x] **TICK-04**: Someday/Maybe items can be tickled back so nothing rots silently
 
 ### Notes
 
@@ -147,10 +147,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CAP-03 | Phase 0 | Complete (00-01) |
 | CAP-04 | Phase 0 | Complete (00-01) |
 | CAP-05 | Phase 0 | Pending |
-| TICK-01 | Phase 0 | Pending |
-| TICK-02 | Phase 0 | Pending |
-| TICK-03 | Phase 0 | Pending |
-| TICK-04 | Phase 0 | Pending |
+| TICK-01 | Phase 0 | Complete |
+| TICK-02 | Phase 0 | Complete |
+| TICK-03 | Phase 0 | Complete |
+| TICK-04 | Phase 0 | Complete |
 | REFL-02 | Phase 0 | Pending |
 | MODEL-01 | Phase 1 | Pending |
 | MODEL-02 | Phase 1 | Pending |

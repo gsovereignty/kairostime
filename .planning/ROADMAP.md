@@ -46,7 +46,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 00-03-PLAN.md — Tickler: defer_until + deterministic silent sweep + soft-vs-hard-calendar distinction + Someday tickled back (TICK-01..04)
+- [x] 00-03-PLAN.md — Tickler: defer_until + deterministic silent sweep + soft-vs-hard-calendar distinction + Someday tickled back (TICK-01..04)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
@@ -141,7 +141,7 @@ Phases execute in numeric order: 0 → 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 0. Deterministic Foundation | 1/4 | In progress | - |
+| 0. Deterministic Foundation | 2/4 | In progress | - |
 | 1. Model Harness | 0/TBD | Not started | - |
 | 2. Clarify & Organize | 0/TBD | Not started | - |
 | 3. The Daily Surface | 0/TBD | Not started | - |
