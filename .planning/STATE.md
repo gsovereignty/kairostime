@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 00-03-PLAN.md
-last_updated: "2026-06-15T00:00:00Z"
-last_activity: 2026-06-15 -- Completed Phase 00 Plan 03 (Deterministic Tickler)
+stopped_at: Completed 00-02-PLAN.md
+last_updated: "2026-06-14T16:10:00Z"
+last_activity: 2026-06-14 -- Completed Phase 00 Plan 02 (Capture Surface — hotkey popup + on-device voice)
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
-  percent: 50
+  completed_plans: 3
+  percent: 75
 ---
 
 # Project State
@@ -26,29 +26,29 @@ See: .planning/PROJECT.md (updated 2026-06-14)
 ## Current Position
 
 Phase: 00 (deterministic-foundation) — EXECUTING
-Plan: 3 of 4
-Status: Executing Phase 00 (Plans 01, 03 complete; 02 pending)
-Last activity: 2026-06-15 -- Completed Phase 00 Plan 03 (Deterministic Tickler)
+Plan: 4 of 4
+Status: Executing Phase 00 (Plans 01, 02, 03 complete; 04 pending)
+Last activity: 2026-06-14 -- Completed Phase 00 Plan 02 (Capture Surface — hotkey popup + on-device voice)
 
-Progress: [█████░░░░░] 50%
+Progress: [███████░░░] 75%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 2
+- Total plans completed: 3
 - Average duration: ~22 min
-- Total execution time: ~45 min
+- Total execution time: ~67 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 00 | 2 | ~45 min | ~22 min |
+| 00 | 3 | ~67 min | ~22 min |
 
 **Recent Trend:**
 
-- Last 5 plans: 00-01 (~25 min, recovery close-out), 00-03 (~20 min, tickler)
+- Last 5 plans: 00-01 (~25 min, recovery close-out), 00-03 (~20 min, tickler), 00-02 (~22 min, capture surface)
 - Trend: —
 
 *Updated after each plan completion*
@@ -71,6 +71,9 @@ Recent decisions affecting current work:
 - [00-03]: The tickler sweep is an op-log writer — emits one resurface op per due item (status→active + payload.resurfaced=true), never an in-place UPDATE/DELETE; deterministic + idempotent against the injectable Clock
 - [00-03]: v_inbox redefined to surface resurfaced active items so swept tasks/fragments reappear in the inbox without being kind='capture' (D-07)
 - [00-03]: last-swept date tracked in-memory in AppState (not a SQL meta table) to keep the D-08/DATA-05 no-new-base-table invariant; sweep idempotency makes a missed/duplicate run harmless
+- [00-02]: whisper-rs + cpal are OPTIONAL behind a `whisper` cargo feature — the default build + all 16 tests are model-free and download nothing; the [ASSUMED] whisper-rs crate (Task 1 legitimacy gate, sandbox-denied lookup) is enabled only after the end-of-phase human-verify
+- [00-02]: voice STT runs in-process behind a `Transcriber` trait; the WebView only triggers a command and never sees raw audio; the RAW transcript IS the immutable inbox item, written verbatim via the shared model-free capture_text (D-06), audio buffer dropped after transcription (no blob persisted)
+- [00-02]: capture hotkey chord = CmdOrCtrl+Shift+Space; popup is a dedicated always-on-top `capture` WebviewWindow summoned with show→set_focus→set_always_on_top (tauri#9439); scoped capabilities/capture.json grants only core:default + global-shortcut:default (no SQL/FS, T-00-08)
 
 ### Pending Todos
 
@@ -96,6 +99,10 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-15T00:00:00Z
-Stopped at: Completed 00-03-PLAN.md (Deterministic Tickler)
+Last session: 2026-06-14T16:10:00Z
+Stopped at: Completed 00-02-PLAN.md (Capture Surface — hotkey popup + on-device voice)
 Resume file: None
+
+Pending end-of-phase human-verify (per config human_verify_mode=end-of-phase):
+- 00-02 Task 1: whisper-rs package-legitimacy verification BEFORE enabling `--features whisper` (sandbox-denied crates.io lookup; checklist in 00-02-SUMMARY.md)
+- 00-02 Task 4: live OS hotkey popup + live mic→STT verbatim verification (run `cargo tauri dev --features whisper`; checklist in 00-02-SUMMARY.md; add NSMicrophoneUsageDescription to Info.plist for the live run)
