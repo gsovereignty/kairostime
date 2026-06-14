@@ -31,6 +31,21 @@ pub struct SomedayRow {
     pub created_at: String,
 }
 
+/// A re-readable journal entry row (`v_journal`): a `kind='journal'` item whose
+/// verbatim text lives in `payload.text`, carrying provenance (`source_signal` +
+/// `observed_at`) so it can later be corrected (REFL-02, DATA-06). Newest first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct JournalRow {
+    pub id: String,
+    /// The verbatim entry text, extracted from the payload.
+    pub text: String,
+    /// The provenance signal (e.g. `"journal"`) — never null for a real entry.
+    pub source_signal: Option<String>,
+    /// When the entry was observed/written (ISO-8601) — provenance (DATA-06).
+    pub observed_at: Option<String>,
+    pub created_at: String,
+}
+
 /// A hard calendar-commitment row (`v_calendar`): a `kind='calendar'` item with
 /// fixed time fields in its payload. A DISTINCT concern from the soft tickler;
 /// the sweep never touches these (D-08).
@@ -98,6 +113,38 @@ impl Store {
                 kind,
                 text: payload_text(&payload),
                 defer_until,
+                created_at,
+            });
+        }
+        Ok(out)
+    }
+
+    /// Read the journal view (`v_journal`): re-readable entries, newest first.
+    /// Each row carries its verbatim text plus provenance (`source_signal` +
+    /// `observed_at`) so an entry stays a plain, correctable artifact (REFL-02).
+    pub fn list_journal(&self) -> Result<Vec<JournalRow>, StoreError> {
+        let conn = self.conn.lock().expect("store mutex poisoned");
+        let mut stmt = conn.prepare(
+            "SELECT id, payload, source_signal, observed_at, created_at \
+             FROM v_journal ORDER BY created_at DESC",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, Option<String>>(2)?,
+                r.get::<_, Option<String>>(3)?,
+                r.get::<_, String>(4)?,
+            ))
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (id, payload, source_signal, observed_at, created_at) = row?;
+            out.push(JournalRow {
+                id,
+                text: payload_text(&payload),
+                source_signal,
+                observed_at,
                 created_at,
             });
         }

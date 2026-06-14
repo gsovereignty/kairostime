@@ -21,6 +21,12 @@ pub enum Kind {
     /// defer (D-08). Carries fixed time fields in its payload; never touched by
     /// the tickler sweep.
     Calendar,
+    /// A STATED VALUE — something the user explicitly says matters (D-12).
+    /// Structurally DISTINCT from observed behavior (journal entries / captures,
+    /// which record what the user actually said/did), so the later dossier can
+    /// compare stated values against actual behavior with no schema rewrite. This
+    /// is a foundation only: nothing computes or reconciles the gap this phase.
+    Value,
 }
 
 impl Kind {
@@ -36,6 +42,7 @@ impl Kind {
             Kind::Journal => "journal",
             Kind::Capture => "capture",
             Kind::Calendar => "calendar",
+            Kind::Value => "value",
         }
     }
 }

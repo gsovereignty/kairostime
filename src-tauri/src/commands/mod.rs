@@ -4,6 +4,7 @@
 //! store + this device's actor id) is held in Tauri's managed state.
 
 pub mod capture;
+pub mod journal;
 pub mod tickler;
 pub mod voice;
 

@@ -26,6 +26,10 @@ mod tombstone;
 mod oplog_idempotent;
 #[cfg(test)]
 mod two_replica_merge_converges;
+// Named so the VALIDATION.md filter `store::provenance_present` matches the test
+// path exactly (the journal write path stamps the provenance columns).
+#[cfg(test)]
+mod provenance_present;
 
 use std::sync::Mutex;
 
@@ -44,6 +48,9 @@ pub enum StoreError {
 const MIGRATION_0001: &str = include_str!("migrations/0001_init.sql");
 /// Tickler concern: `defer_until` column + v_someday/v_calendar views (Plan 03).
 const MIGRATION_0002: &str = include_str!("migrations/0002_tickler.sql");
+/// Journal + dossier/retention substrate: v_journal redefined + v_values
+/// (stated-values vs observed-behavior separation, D-12) (Plan 04).
+const MIGRATION_0003: &str = include_str!("migrations/0003_journal_substrate.sql");
 
 /// The store: an op-log-backed SQLite database with the items materialized view.
 ///
@@ -70,6 +77,7 @@ impl Store {
         vec::register(&conn)?;
         conn.execute_batch(MIGRATION_0001)?;
         conn.execute_batch(MIGRATION_0002)?;
+        conn.execute_batch(MIGRATION_0003)?;
         Ok(Self {
             conn: Mutex::new(conn),
         })

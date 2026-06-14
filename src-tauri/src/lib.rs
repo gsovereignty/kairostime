@@ -136,6 +136,9 @@ pub fn run() {
             commands::tickler::list_someday,
             commands::tickler::list_calendar,
             commands::voice::capture_voice,
+            commands::journal::write_journal_entry,
+            commands::journal::list_journal,
+            commands::journal::todays_journal_prompt,
         ])
         .run(tauri::generate_context!())
         .expect("error while running kairostime");

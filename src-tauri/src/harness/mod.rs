@@ -5,5 +5,6 @@
 //! WebView reaches it only through Tauri commands.
 
 pub mod capture;
+pub mod journal;
 pub mod tickler;
 pub mod voice;
