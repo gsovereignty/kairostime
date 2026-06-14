@@ -31,7 +31,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. User can set `defer_until` on any item; a daily sweep resurfaces due items into the inbox, with soft tickler defers shown visibly distinct from the hard calendar and Someday/Maybe items tickled back so nothing rots silently
   3. Every record is stored as a typed item with client-generated UUIDs, soft-delete tombstones only, and all mutations written to an append-only (actor, counter) op log folded into materialized views; GTD lists are queries over this store, not separate tables
   4. Memory beliefs carry provenance (timestamp + source signal) and a documented retain/evaporate retention policy governs what is kept, with the daily journal prompting gently and storing each entry as a re-readable artifact
-**Plans**: TBD
+**Plans**: 4 plans
+Plans:
+- [ ] 00-01-PLAN.md — Walking Skeleton: scaffold + CRDT-ready op-log store + quick-text capture → shadcn inbox (DATA-01..05, CAP-03/04)
+- [ ] 00-02-PLAN.md — Capture frontends: global-hotkey popup + on-device voice verbatim transcript (CAP-05)
+- [ ] 00-03-PLAN.md — Tickler: defer_until + deterministic silent sweep + soft-vs-hard-calendar distinction + Someday tickled back (TICK-01..04)
+- [ ] 00-04-PLAN.md — Journal + substrate seed: rotating gentle prompts, re-readable entries, provenance/values-vs-behavior schema + retention policy (REFL-02, DATA-06/07)
 
 ### Phase 1: Model Harness
 **Goal**: A single swappable model backend behind an OpenAI-compatible boundary that produces structurally valid, value-accurate output, runs on-device by default, can be benchmarked across hardware, and degrades gracefully to plain GTD when absent.
@@ -107,7 +112,7 @@ Phases execute in numeric order: 0 → 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 0. Deterministic Foundation | 0/TBD | Not started | - |
+| 0. Deterministic Foundation | 0/4 | Not started | - |
 | 1. Model Harness | 0/TBD | Not started | - |
 | 2. Clarify & Organize | 0/TBD | Not started | - |
 | 3. The Daily Surface | 0/TBD | Not started | - |
