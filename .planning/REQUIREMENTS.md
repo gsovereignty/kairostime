@@ -14,8 +14,8 @@ Requirements for the first milestone (spec Phases 0–3, daily/weekly/monthly rh
 - [x] **DATA-03**: Deletes are soft (tombstones only); no record is hard-deleted from a synced table
 - [x] **DATA-04**: All mutations are written to an append-only, idempotent op log stamped with (actor, counter) and folded into materialized views
 - [x] **DATA-05**: GTD lists are views/queries over the unified item store, not separate tables
-- [ ] **DATA-06**: Memory beliefs and derived facts carry provenance (timestamp + source signal) so they can be corrected
-- [ ] **DATA-07**: A documented retain/evaporate retention policy governs what is kept vs discarded (curated absorption, not total capture)
+- [x] **DATA-06**: Memory beliefs and derived facts carry provenance (timestamp + source signal) so they can be corrected
+- [x] **DATA-07**: A documented retain/evaporate retention policy governs what is kept vs discarded (curated absorption, not total capture)
 
 ### Capture
 
@@ -72,7 +72,7 @@ Requirements for the first milestone (spec Phases 0–3, daily/weekly/monthly rh
 ### Reflect (AI-assisted reviews)
 
 - [ ] **REFL-01**: An agent-driven weekly review surfaces stalled projects, orphaned/stale actions, aged-out Waiting-Fors, and drift from horizons
-- [ ] **REFL-02**: A daily journal prompts gently and stores each entry as a re-readable artifact
+- [x] **REFL-02**: A daily journal prompts gently and stores each entry as a re-readable artifact
 - [ ] **REFL-03**: A weekly synthesis letter is generated from the week's corpus
 - [ ] **REFL-04**: A monthly reflection artifact is generated from the month's corpus
 
@@ -142,8 +142,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DATA-03 | Phase 0 | Complete (00-01) |
 | DATA-04 | Phase 0 | Complete (00-01) |
 | DATA-05 | Phase 0 | Complete (00-01) |
-| DATA-06 | Phase 0 | Pending |
-| DATA-07 | Phase 0 | Pending |
+| DATA-06 | Phase 0 | Complete (00-04) |
+| DATA-07 | Phase 0 | Complete (00-04) |
 | CAP-03 | Phase 0 | Complete (00-01) |
 | CAP-04 | Phase 0 | Complete (00-01) |
 | CAP-05 | Phase 0 | Pending |
@@ -151,7 +151,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TICK-02 | Phase 0 | Complete |
 | TICK-03 | Phase 0 | Complete |
 | TICK-04 | Phase 0 | Complete |
-| REFL-02 | Phase 0 | Pending |
+| REFL-02 | Phase 0 | Complete (00-04) |
 | MODEL-01 | Phase 1 | Pending |
 | MODEL-02 | Phase 1 | Pending |
 | MODEL-03 | Phase 1 | Pending |

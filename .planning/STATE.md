@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Completed 00-02-PLAN.md
-last_updated: "2026-06-14T16:10:00Z"
-last_activity: 2026-06-14 -- Completed Phase 00 Plan 02 (Capture Surface — hotkey popup + on-device voice)
+status: phase-complete
+stopped_at: Completed 00-04-PLAN.md
+last_updated: "2026-06-15T00:00:00Z"
+last_activity: 2026-06-15 -- Completed Phase 00 Plan 04 (Journal + Dossier/Retention Substrate) — Phase 0 complete
 progress:
   total_phases: 6
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
-  percent: 75
+  completed_plans: 4
+  percent: 100
 ---
 
 # Project State
@@ -25,30 +25,30 @@ See: .planning/PROJECT.md (updated 2026-06-14)
 
 ## Current Position
 
-Phase: 00 (deterministic-foundation) — EXECUTING
+Phase: 00 (deterministic-foundation) — COMPLETE
 Plan: 4 of 4
-Status: Executing Phase 00 (Plans 01, 02, 03 complete; 04 pending)
-Last activity: 2026-06-14 -- Completed Phase 00 Plan 02 (Capture Surface — hotkey popup + on-device voice)
+Status: Phase 00 complete (Plans 01, 02, 03, 04 all complete) — pending end-of-phase human-verify gate
+Last activity: 2026-06-15 -- Completed Phase 00 Plan 04 (Journal + Dossier/Retention Substrate)
 
-Progress: [███████░░░] 75%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 3
-- Average duration: ~22 min
-- Total execution time: ~67 min
+- Total plans completed: 4
+- Average duration: ~24 min
+- Total execution time: ~97 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 00 | 3 | ~67 min | ~22 min |
+| 00 | 4 | ~97 min | ~24 min |
 
 **Recent Trend:**
 
-- Last 5 plans: 00-01 (~25 min, recovery close-out), 00-03 (~20 min, tickler), 00-02 (~22 min, capture surface)
+- Last 5 plans: 00-01 (~25 min, recovery close-out), 00-03 (~20 min, tickler), 00-02 (~22 min, capture surface), 00-04 (~30 min, journal substrate)
 - Trend: —
 
 *Updated after each plan completion*
@@ -74,6 +74,10 @@ Recent decisions affecting current work:
 - [00-02]: whisper-rs + cpal are OPTIONAL behind a `whisper` cargo feature — the default build + all 16 tests are model-free and download nothing; the [ASSUMED] whisper-rs crate (Task 1 legitimacy gate, sandbox-denied lookup) is enabled only after the end-of-phase human-verify
 - [00-02]: voice STT runs in-process behind a `Transcriber` trait; the WebView only triggers a command and never sees raw audio; the RAW transcript IS the immutable inbox item, written verbatim via the shared model-free capture_text (D-06), audio buffer dropped after transcription (no blob persisted)
 - [00-02]: capture hotkey chord = CmdOrCtrl+Shift+Space; popup is a dedicated always-on-top `capture` WebviewWindow summoned with show→set_focus→set_always_on_top (tauri#9439); scoped capabilities/capture.json grants only core:default + global-shortcut:default (no SQL/FS, T-00-08)
+- [00-04]: journal prompts are a DETERMINISTIC, model-free rotation — prompt_for_day(day_index) is a pure function over a fixed hand-authored set keyed off the injectable clock's day-index (D-10); no randomness, no model
+- [00-04]: stated values vs observed behavior modeled as a DISTINCT Kind::Value + v_values view (D-12) — the gap is expressible in schema now with NO computation/belief-writing (dossier is a later phase); journal provenance (source_signal/observed_at) reuses the 0001-reserved columns, never re-added
+- [00-04]: retain/evaporate is a WRITTEN policy (docs/retention-policy.md) guarded by a CI doc-existence check — Phase 0 documents the policy only, builds NO retention sweep; forgetting = tombstone + retention, not hard delete; voice keeps transcript only, never the audio blob (D-06)
+- [00-04]: JournalPrompt uses an inline shadcn Card (not a Dialog primitive) — CLAUDE.md forbids new component primitives and none exists; an inline card is gentler than a modal (D-11)
 
 ### Pending Todos
 
@@ -99,10 +103,12 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-14T16:10:00Z
-Stopped at: Completed 00-02-PLAN.md (Capture Surface — hotkey popup + on-device voice)
+Last session: 2026-06-15T00:00:00Z
+Stopped at: Completed 00-04-PLAN.md (Journal + Dossier/Retention Substrate) — Phase 0 complete
 Resume file: None
 
 Pending end-of-phase human-verify (per config human_verify_mode=end-of-phase):
 - 00-02 Task 1: whisper-rs package-legitimacy verification BEFORE enabling `--features whisper` (sandbox-denied crates.io lookup; checklist in 00-02-SUMMARY.md)
 - 00-02 Task 4: live OS hotkey popup + live mic→STT verbatim verification (run `cargo tauri dev --features whisper`; checklist in 00-02-SUMMARY.md; add NSMicrophoneUsageDescription to Info.plist for the live run)
+- 00-04: live journal GUI smoke (`cargo tauri dev`) — write an entry → see it re-read; the once-a-day prompt appears gently + dismisses (checklist in 00-04-SUMMARY.md)
+- 00-04: hosted run of .github/workflows/docs-check.yml (shell logic verified locally, prints OK)
