@@ -97,6 +97,48 @@ impl Op {
             },
         }
     }
+
+    /// Build a `set_field` op for a known-safe scalar column (e.g. `defer_until`).
+    pub fn set_field(
+        op_id: OpId,
+        actor: ActorId,
+        counter: i64,
+        ts: DateTime<Utc>,
+        target: ItemId,
+        field: &str,
+        value: Value,
+    ) -> Self {
+        Op {
+            op_id,
+            actor,
+            counter,
+            ts,
+            target,
+            change: Change::SetField {
+                field: field.to_string(),
+                value,
+            },
+        }
+    }
+
+    /// Build a `resurface` op (silent tickler resurface, D-07): flips status back
+    /// to `active` and marks the payload `resurfaced=true`.
+    pub fn resurface(
+        op_id: OpId,
+        actor: ActorId,
+        counter: i64,
+        ts: DateTime<Utc>,
+        target: ItemId,
+    ) -> Self {
+        Op {
+            op_id,
+            actor,
+            counter,
+            ts,
+            target,
+            change: Change::Resurface,
+        }
+    }
 }
 
 /// Total order used by the single-actor LWW fold. A field write wins when its
@@ -196,7 +238,28 @@ impl Store {
                 Self::set_field_lww(conn, op, ts, "status", status)?;
             }
             Change::Resurface => {
+                // Silent tickler resurface (D-07): flip status back to active AND
+                // mark the payload `resurfaced=true` so the item is visibly flagged
+                // on the next inbox visit — no notification, no row mutation. Both
+                // are per-field LWW writes through the op log, so a re-run with the
+                // same (actor, counter) is a no-op (idempotent + deterministic).
                 Self::set_field_lww(conn, op, ts, "status", "active")?;
+                let current: Option<String> = conn
+                    .query_row(
+                        "SELECT payload FROM items WHERE id = ?1",
+                        params![op.target],
+                        |r| r.get(0),
+                    )
+                    .optional()?;
+                if let Some(payload_str) = current {
+                    let mut payload: Value =
+                        serde_json::from_str(&payload_str).unwrap_or_else(|_| serde_json::json!({}));
+                    if let Some(obj) = payload.as_object_mut() {
+                        obj.insert("resurfaced".to_string(), Value::Bool(true));
+                    }
+                    let marked = serde_json::to_string(&payload)?;
+                    Self::set_field_lww(conn, op, ts, "payload", &marked)?;
+                }
             }
             Change::SetField { field, value } => {
                 // Only an allow-list of scalar columns may be set this way;
@@ -208,7 +271,8 @@ impl Store {
                     "observed_at" => "observed_at",
                     "source_signal" => "source_signal",
                     "supersedes" => "supersedes",
-                    _ => return Ok(()), // unknown field → ignore (forward-compat)
+                    "defer_until" => "defer_until", // soft tickler concern (TICK-01)
+                    _ => return Ok(()),            // unknown field → ignore (forward-compat)
                 };
                 let as_text = match value {
                     Value::String(s) => s.clone(),

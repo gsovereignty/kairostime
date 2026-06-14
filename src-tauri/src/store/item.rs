@@ -17,6 +17,10 @@ pub enum Kind {
     Fragment,
     Journal,
     Capture,
+    /// A hard calendar commitment — a DISTINCT concern from a soft tickler
+    /// defer (D-08). Carries fixed time fields in its payload; never touched by
+    /// the tickler sweep.
+    Calendar,
 }
 
 impl Kind {
@@ -31,6 +35,7 @@ impl Kind {
             Kind::Fragment => "fragment",
             Kind::Journal => "journal",
             Kind::Capture => "capture",
+            Kind::Calendar => "calendar",
         }
     }
 }

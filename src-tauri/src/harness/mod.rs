@@ -5,3 +5,4 @@
 //! WebView reaches it only through Tauri commands.
 
 pub mod capture;
+pub mod tickler;

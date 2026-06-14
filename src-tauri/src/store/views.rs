@@ -18,6 +18,32 @@ pub struct InboxRow {
     pub created_at: String,
 }
 
+/// A soft tickler-deferred Someday/Maybe row (`v_someday`): a deferrable item
+/// carrying `defer_until`, distinct from the hard calendar (TICK-03/TICK-04).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SomedayRow {
+    pub id: String,
+    pub kind: String,
+    /// The item text, extracted from the payload.
+    pub text: String,
+    /// ISO-8601 due date; `None` if deferred with no explicit due date.
+    pub defer_until: Option<String>,
+    pub created_at: String,
+}
+
+/// A hard calendar-commitment row (`v_calendar`): a `kind='calendar'` item with
+/// fixed time fields in its payload. A DISTINCT concern from the soft tickler;
+/// the sweep never touches these (D-08).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CalendarRow {
+    pub id: String,
+    /// The commitment title, extracted from the payload.
+    pub text: String,
+    /// ISO-8601 start time from the payload (`None` if absent).
+    pub start: Option<String>,
+    pub created_at: String,
+}
+
 impl Store {
     /// Read the inbox view (`v_inbox`): active captures, time-ordered.
     pub fn list_inbox(&self) -> Result<Vec<InboxRow>, StoreError> {
@@ -38,10 +64,7 @@ impl Store {
         let mut out = Vec::new();
         for row in rows {
             let (id, payload, created_at) = row?;
-            let text = serde_json::from_str::<serde_json::Value>(&payload)
-                .ok()
-                .and_then(|v| v.get("text").and_then(|t| t.as_str().map(String::from)))
-                .unwrap_or_default();
+            let text = payload_text(&payload);
             out.push(InboxRow {
                 id,
                 text,
@@ -50,6 +73,78 @@ impl Store {
         }
         Ok(out)
     }
+
+    /// Read the Someday/Maybe view (`v_someday`): soft tickler-deferred items.
+    pub fn list_someday(&self) -> Result<Vec<SomedayRow>, StoreError> {
+        let conn = self.conn.lock().expect("store mutex poisoned");
+        let mut stmt = conn.prepare(
+            "SELECT id, kind, payload, defer_until, created_at FROM v_someday \
+             ORDER BY COALESCE(defer_until, created_at)",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, Option<String>>(3)?,
+                r.get::<_, String>(4)?,
+            ))
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (id, kind, payload, defer_until, created_at) = row?;
+            out.push(SomedayRow {
+                id,
+                kind,
+                text: payload_text(&payload),
+                defer_until,
+                created_at,
+            });
+        }
+        Ok(out)
+    }
+
+    /// Read the hard calendar view (`v_calendar`): a DISTINCT concern from the
+    /// soft tickler. The sweep never resurfaces these.
+    pub fn list_calendar(&self) -> Result<Vec<CalendarRow>, StoreError> {
+        let conn = self.conn.lock().expect("store mutex poisoned");
+        let mut stmt =
+            conn.prepare("SELECT id, payload, created_at FROM v_calendar ORDER BY created_at")?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (id, payload, created_at) = row?;
+            let parsed = serde_json::from_str::<serde_json::Value>(&payload).ok();
+            let text = parsed
+                .as_ref()
+                .and_then(|v| v.get("text").and_then(|t| t.as_str().map(String::from)))
+                .unwrap_or_default();
+            let start = parsed
+                .as_ref()
+                .and_then(|v| v.get("start").and_then(|t| t.as_str().map(String::from)));
+            out.push(CalendarRow {
+                id,
+                text,
+                start,
+                created_at,
+            });
+        }
+        Ok(out)
+    }
+}
+
+/// Extract the `text` field from a JSON payload string (empty if absent).
+fn payload_text(payload: &str) -> String {
+    serde_json::from_str::<serde_json::Value>(payload)
+        .ok()
+        .and_then(|v| v.get("text").and_then(|t| t.as_str().map(String::from)))
+        .unwrap_or_default()
 }
 
 #[cfg(test)]

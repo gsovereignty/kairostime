@@ -40,8 +40,10 @@ pub enum StoreError {
     Serde(#[from] serde_json::Error),
 }
 
-/// The embedded schema migration. Applied once at open.
+/// The embedded schema migrations. Applied in order at open.
 const MIGRATION_0001: &str = include_str!("migrations/0001_init.sql");
+/// Tickler concern: `defer_until` column + v_someday/v_calendar views (Plan 03).
+const MIGRATION_0002: &str = include_str!("migrations/0002_tickler.sql");
 
 /// The store: an op-log-backed SQLite database with the items materialized view.
 ///
@@ -67,6 +69,7 @@ impl Store {
     fn init(conn: Connection) -> Result<Self, StoreError> {
         vec::register(&conn)?;
         conn.execute_batch(MIGRATION_0001)?;
+        conn.execute_batch(MIGRATION_0002)?;
         Ok(Self {
             conn: Mutex::new(conn),
         })
