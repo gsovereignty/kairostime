@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { QuickCapture } from "@/capture/QuickCapture";
+import { VoiceButton } from "@/capture/VoiceButton";
 import { Inbox } from "@/lists/Inbox";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -30,6 +31,7 @@ export default function App() {
         </p>
       </header>
       <QuickCapture onCaptured={refresh} />
+      <VoiceButton onCaptured={refresh} />
       <Inbox items={items} />
     </main>
   );

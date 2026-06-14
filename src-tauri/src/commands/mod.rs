@@ -5,6 +5,7 @@
 
 pub mod capture;
 pub mod tickler;
+pub mod voice;
 
 use std::sync::{Arc, Mutex};
 

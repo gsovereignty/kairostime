@@ -51,9 +51,20 @@ anyhow = "1"
 alloc-no-stdlib = "=2.0.4"
 alloc-stdlib = "=0.2.2"
 
+# On-device voice capture (D-04/D-06) — OPTIONAL, behind the `whisper` feature.
+# `whisper-rs` is the [ASSUMED] STT binding (RESEARCH Package Legitimacy Audit)
+# gated on the Task 1 human-verify before the feature is enabled in CI/release.
+# `cpal` captures mic PCM in-process. Neither is in the default build, so the
+# default build + the whole test suite stay model-free and download nothing.
+whisper-rs = { version = "0.16", optional = true }
+cpal = { version = "0.15", optional = true }
+
 [dev-dependencies]
 tempfile = "3"
 
 [features]
 # default Tauri custom-protocol feature for production builds
 custom-protocol = ["tauri/custom-protocol"]
+# On-device STT backend (mic capture + whisper.cpp). Enable only AFTER the
+# whisper-rs package-legitimacy human-verify (Task 1) and with a local GGML model.
+whisper = ["dep:whisper-rs", "dep:cpal"]
