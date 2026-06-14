@@ -33,6 +33,20 @@ CREATE VIEW v_someday AS
     AND status = 'deferred'
   ORDER BY COALESCE(defer_until, created_at);
 
+-- Resurfaced tickler items must reappear in the inbox (D-07). The 0001 v_inbox
+-- only surfaced active captures; redefine it to ALSO include any active item
+-- flagged `resurfaced` in its payload (a tickled-back task/fragment), so a swept
+-- item silently shows up on the next inbox visit regardless of its kind.
+DROP VIEW IF EXISTS v_inbox;
+CREATE VIEW v_inbox AS
+  SELECT * FROM items
+  WHERE status = 'active'
+    AND (
+      kind = 'capture'
+      OR json_extract(payload, '$.resurfaced') = 1
+    )
+  ORDER BY created_at;
+
 -- Hard calendar landscape = the distinct calendar-commitment kind, never touched
 -- by the tickler sweep. Distinct view so the calendar is visibly separate from
 -- the soft tickler (TICK-03, D-08).

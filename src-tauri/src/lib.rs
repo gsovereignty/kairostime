@@ -11,11 +11,32 @@ pub mod commands;
 pub mod harness;
 pub mod store;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use commands::AppState;
+use harness::tickler;
+use store::clock::{Clock, SystemClock};
 use store::ids::new_actor_id;
 use store::Store;
+
+/// Run the tickler sweep once per calendar day (D-09 catch-up). Compares the
+/// clock's today against the last-swept date held in `state`; sweeps + records
+/// the date only when the day has rolled over. The sweep itself is silent
+/// (D-07), deterministic, and idempotent, so a redundant call is harmless.
+fn sweep_if_new_day(state: &AppState, clock: &dyn Clock) {
+    let today = clock.now().format("%Y-%m-%d").to_string();
+    {
+        let last = state.last_swept.lock().expect("last_swept poisoned");
+        if last.as_deref() == Some(today.as_str()) {
+            return; // already swept today
+        }
+    }
+    if let Err(e) = tickler::sweep(&state.store, &state.actor, clock) {
+        eprintln!("tickler sweep failed: {e}");
+        return;
+    }
+    *state.last_swept.lock().expect("last_swept poisoned") = Some(today);
+}
 
 /// Resolve the on-disk DB path inside the app data dir, falling back to the
 /// current directory if resolution fails (dev convenience).
@@ -46,12 +67,43 @@ pub fn run() {
             app.manage(AppState {
                 store: Arc::new(store),
                 actor,
+                last_swept: Mutex::new(None),
             });
+
+            // D-09 trigger 1 — first-open-per-day catch-up: sweep due deferred
+            // items silently as soon as the app opens (covers a machine that was
+            // off across one or more due dates).
+            {
+                use tauri::Manager;
+                let state = app.state::<AppState>();
+                sweep_if_new_day(&state, &SystemClock);
+            }
+
+            // D-09 trigger 2 — daily timer: while the app stays open, re-run the
+            // sweep periodically so a day-rollover during a long session still
+            // resurfaces due items. `sweep_if_new_day` guards against running
+            // more than once per calendar day.
+            {
+                use tauri::Manager;
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    let mut ticker =
+                        tokio::time::interval(std::time::Duration::from_secs(60 * 60));
+                    loop {
+                        ticker.tick().await;
+                        let state = handle.state::<AppState>();
+                        sweep_if_new_day(&state, &SystemClock);
+                    }
+                });
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::capture::capture_text,
             commands::capture::list_inbox,
+            commands::tickler::run_sweep,
+            commands::tickler::list_someday,
+            commands::tickler::list_calendar,
         ])
         .run(tauri::generate_context!())
         .expect("error while running kairostime");

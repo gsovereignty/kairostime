@@ -4,8 +4,9 @@
 //! store + this device's actor id) is held in Tauri's managed state.
 
 pub mod capture;
+pub mod tickler;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use crate::store::ids::ActorId;
 use crate::store::Store;
@@ -14,4 +15,7 @@ use crate::store::Store;
 pub struct AppState {
     pub store: Arc<Store>,
     pub actor: ActorId,
+    /// The last date (ISO `%Y-%m-%d`) the tickler swept, for first-open-per-day
+    /// catch-up (D-09). In-memory local bookkeeping; not synced item data.
+    pub last_swept: Mutex<Option<String>>,
 }
