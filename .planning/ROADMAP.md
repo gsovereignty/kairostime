@@ -38,7 +38,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 4 plansPlans:
 **Wave 1**
 
-- [ ] 00-01-PLAN.md — Walking Skeleton: scaffold + CRDT-ready op-log store + quick-text capture → shadcn inbox (DATA-01..05, CAP-03/04)
+- [x] 00-01-PLAN.md — Walking Skeleton: scaffold + CRDT-ready op-log store + quick-text capture → shadcn inbox (DATA-01..05, CAP-03/04)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -141,7 +141,7 @@ Phases execute in numeric order: 0 → 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 0. Deterministic Foundation | 0/4 | Not started | - |
+| 0. Deterministic Foundation | 1/4 | In progress | - |
 | 1. Model Harness | 0/TBD | Not started | - |
 | 2. Clarify & Organize | 0/TBD | Not started | - |
 | 3. The Daily Surface | 0/TBD | Not started | - |

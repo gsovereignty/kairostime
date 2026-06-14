@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 0 context gathered
-last_updated: "2026-06-14T15:05:58.154Z"
-last_activity: 2026-06-14 -- Phase 0 planning complete
+stopped_at: Completed 00-01-PLAN.md
+last_updated: "2026-06-14T15:48:36Z"
+last_activity: 2026-06-14 -- Completed Phase 00 Plan 01 (Walking Skeleton)
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 4
-  completed_plans: 0
-  percent: 0
+  completed_plans: 1
+  percent: 25
 ---
 
 # Project State
@@ -21,34 +21,34 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-14)
 
 **Core value:** The morning surface reliably produces 2-3 qualitatively different day-shapes, each with a truthful "why" (task -> project -> area -> stated values), and captures the one-sentence override that feeds tomorrow's answer.
-**Current focus:** Phase 0 — Deterministic Foundation
+**Current focus:** Phase 00 — deterministic-foundation
 
 ## Current Position
 
-Phase: 0 of 5 (Deterministic Foundation)
-Plan: 0 of TBD in current phase
-Status: Ready to execute
-Last activity: 2026-06-14 -- Phase 0 planning complete
+Phase: 00 (deterministic-foundation) — EXECUTING
+Plan: 2 of 4
+Status: Executing Phase 00 (Plan 01 complete)
+Last activity: 2026-06-14 -- Completed Phase 00 Plan 01 (Walking Skeleton)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██░░░░░░░░] 25%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 0
-- Average duration: —
-- Total execution time: —
+- Total plans completed: 1
+- Average duration: ~25 min
+- Total execution time: ~25 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 00 | 1 | ~25 min | ~25 min |
 
 **Recent Trend:**
 
-- Last 5 plans: —
+- Last 5 plans: 00-01 (~25 min, recovery close-out)
 - Trend: —
 
 *Updated after each plan completion*
@@ -64,6 +64,9 @@ Recent decisions affecting current work:
 - [Roadmap]: Model harness split into its own phase (Phase 1) as a phase-gating component before any model-using feature
 - [Roadmap]: GTD core (capture/tickler Phase 0 + clarify/organize Phase 2) ships fully offline-useful before the daily surface, as the day-one "carry" against emptiness churn
 - [Roadmap]: CRDT-readiness (client UUIDs, soft-deletes, append-only op log) is a Phase 0 lock — wrong here means a rewrite; multi-device sync itself is NOT built this milestone
+- [00-01]: Store connection uses rusqlite (bundled) + sqlite-vec for the loadable vector extension; sqlx 0.8 retained only as the tauri-plugin-sql floor (resolves Open-Question-1 / A3)
+- [00-01]: sqlite-vec co-located in the same .db file (shape reserved, no vec0 query in Phase 0) — chosen over LanceDB for one-file portability; resolves the Phase 0 vector-store spike blocker
+- [00-01]: Per-field LWW field_stamps registers make the single-actor fold commutative — the exact seam a real CRDT engine (Loro) replaces later with no schema rewrite
 
 ### Pending Todos
 
@@ -71,7 +74,8 @@ None yet.
 
 ### Blockers/Concerns
 
-- [Phase 0]: sqlite-vec vs LanceDB day-one vector-store choice — confirm with a 30-min spike during Phase 0 planning (reversible early, harder after embedding pipeline built)
+- [Phase 0]: ~~sqlite-vec vs LanceDB day-one vector-store choice~~ RESOLVED in 00-01 — sqlite-vec co-located in the .db file (shape reserved, no queries yet)
+- [Env]: Stray Homebrew `/usr/local/bin/cargo-clippy` (rustc 1.71.1) shadows the rustup clippy on PATH; `cargo clippy` must be run via the rustup toolchain bin until removed
 - [Phase 1]: Research flag — GBNF authoring per verb, llama.cpp `response_format` bug workarounds, cross-hardware benchmark runner design warrant a planning spike
 - [Phase 3]: Morning-surface mock (spec §9.1 "next artifact") is the highest-risk UX decision — treat as a design deliverable before coding the surface engine
 - [Phase 4]: Research flag — trust-ramp calibration strategy and dossier contradiction-detection are MEDIUM-confidence; reserve a planning spike

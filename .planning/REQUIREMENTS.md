@@ -9,11 +9,11 @@ Requirements for the first milestone (spec Phases 0–3, daily/weekly/monthly rh
 
 ### Data & Architecture
 
-- [ ] **DATA-01**: Every record is an "item with a type" (task / note / project / reference / goal / fragment) sharing common fields (id, type, status, created, source, project link, `defer_until`) plus a type-specific payload
-- [ ] **DATA-02**: Items use client-generated stable UUIDs (never autoincrement) so the model is sync-ready
-- [ ] **DATA-03**: Deletes are soft (tombstones only); no record is hard-deleted from a synced table
-- [ ] **DATA-04**: All mutations are written to an append-only, idempotent op log stamped with (actor, counter) and folded into materialized views
-- [ ] **DATA-05**: GTD lists are views/queries over the unified item store, not separate tables
+- [x] **DATA-01**: Every record is an "item with a type" (task / note / project / reference / goal / fragment) sharing common fields (id, type, status, created, source, project link, `defer_until`) plus a type-specific payload
+- [x] **DATA-02**: Items use client-generated stable UUIDs (never autoincrement) so the model is sync-ready
+- [x] **DATA-03**: Deletes are soft (tombstones only); no record is hard-deleted from a synced table
+- [x] **DATA-04**: All mutations are written to an append-only, idempotent op log stamped with (actor, counter) and folded into materialized views
+- [x] **DATA-05**: GTD lists are views/queries over the unified item store, not separate tables
 - [ ] **DATA-06**: Memory beliefs and derived facts carry provenance (timestamp + source signal) so they can be corrected
 - [ ] **DATA-07**: A documented retain/evaporate retention policy governs what is kept vs discarded (curated absorption, not total capture)
 
@@ -21,8 +21,8 @@ Requirements for the first milestone (spec Phases 0–3, daily/weekly/monthly rh
 
 - [ ] **CAP-01**: User can brain-dump messy multi-item text into one box and have it split into discrete items
 - [ ] **CAP-02**: Natural-language input is parsed (e.g. "follow up next Monday" → `defer_until`)
-- [ ] **CAP-03**: All captures land in a single append-only inbox; original captures are immutable
-- [ ] **CAP-04**: Capture works fully offline and never blocks on the model (verified with the model process killed)
+- [x] **CAP-03**: All captures land in a single append-only inbox; original captures are immutable
+- [x] **CAP-04**: Capture works fully offline and never blocks on the model (verified with the model process killed)
 - [ ] **CAP-05**: User can capture via at least a global hotkey and an on-device voice frontend
 
 ### Clarify
@@ -137,15 +137,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DATA-01 | Phase 0 | Pending |
-| DATA-02 | Phase 0 | Pending |
-| DATA-03 | Phase 0 | Pending |
-| DATA-04 | Phase 0 | Pending |
-| DATA-05 | Phase 0 | Pending |
+| DATA-01 | Phase 0 | Complete (00-01) |
+| DATA-02 | Phase 0 | Complete (00-01) |
+| DATA-03 | Phase 0 | Complete (00-01) |
+| DATA-04 | Phase 0 | Complete (00-01) |
+| DATA-05 | Phase 0 | Complete (00-01) |
 | DATA-06 | Phase 0 | Pending |
 | DATA-07 | Phase 0 | Pending |
-| CAP-03 | Phase 0 | Pending |
-| CAP-04 | Phase 0 | Pending |
+| CAP-03 | Phase 0 | Complete (00-01) |
+| CAP-04 | Phase 0 | Complete (00-01) |
 | CAP-05 | Phase 0 | Pending |
 | TICK-01 | Phase 0 | Pending |
 | TICK-02 | Phase 0 | Pending |
