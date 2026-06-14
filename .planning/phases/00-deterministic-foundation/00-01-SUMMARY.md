@@ -151,6 +151,10 @@ None - no external service configuration required. The local LLM backend, sync e
 - `cargo tauri dev` GUI smoke (typing -> inbox appears without reload) is the remaining manual check, deferred to the end-of-phase human-verify gate per config (`human_verify_mode: end-of-phase`).
 - Suggested housekeeping: remove the stale `/usr/local/bin/cargo-clippy` so plain `cargo clippy` resolves to the rustup toolchain.
 
+## Self-Check: PASSED
+
+All claimed created files exist on disk; all task commits (99923ab, 11dd7d6, a3f2446), the lockfile commit (a88b0a4), and the docs commit (fa6d39d) are present in git history. Working tree clean apart from gitignored build output (node_modules/, dist/).
+
 ---
 *Phase: 00-deterministic-foundation*
 *Completed: 2026-06-14*
