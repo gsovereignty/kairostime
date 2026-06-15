@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kairostime:llm/parse",
+  "title": "ParseOut",
+  "description": "Mirrors src-tauri/src/llm/backend.rs ParseOut and parse.gbnf. Constrains STRUCTURE only (Pitfall 1 / D-13): the kind enum, defer_until as an ISO-date-or-null, project_id as a nullable string. Value accuracy (right date / right link / right classification) is scored field-level against gold (score.rs), NOT enforced here. This schema is the D-07 jsonschema backstop the harness validates every decoded parse output against before trusting it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind"],
+  "properties": {
+    "kind": {
+      "description": "The item kind the parser inferred. Enumerated to mirror the GBNF kind rule.",
+      "type": "string",
+      "enum": ["capture", "task", "note", "project", "reference"]
+    },
+    "defer_until": {
+      "description": "Natural-language deferral resolved to an ISO-8601 date (YYYY-MM-DD), or null when the input implied no deferral. Shape only — the resolved day's correctness is a value concern the scorer checks.",
+      "type": ["string", "null"],
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "project_id": {
+      "description": "The project this item links to, if the parser resolved one; otherwise null. Permissive free-text id (Pitfall 1 — a reasoned link, not a fixed enum).",
+      "type": ["string", "null"]
+    }
+  }
+}

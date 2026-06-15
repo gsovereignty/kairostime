@@ -1,0 +1,36 @@
+# GBNF grammar for the `parse` verb (D-06).
+#
+# Constrains STRUCTURE only (Pitfall 1 / D-13): it pins the JSON object shape, the
+# `kind` enum, and `defer_until` as an ISO-date-or-null token, while leaving the
+# reasoned/free-text identifiers (project_id) permissive. Value accuracy (right
+# date, right link, right classification) is NOT enforced here — that is the job of
+# the field-level gold scorer (score.rs). The grammar only guarantees the decoder
+# emits structurally-valid, deserializable JSON; the jsonschema backstop in
+# openai_compat.rs (validate_against_schema) re-checks the same shape defensively
+# (D-07), and is the source of truth that this grammar mirrors.
+#
+# llama.cpp `grammar` field ONLY — never set alongside `response_format` (D-07,
+# llama.cpp #11988/#11847). The mirrored JSON Schema (parse.schema.json) carries
+# the equivalent constraints for JsonSchema-mode backends (MLX / LM Studio).
+
+root        ::= "{" ws kind-kv ws "," ws defer-kv ws "," ws project-kv ws "}" ws
+
+kind-kv     ::= "\"kind\"" ws ":" ws kind
+defer-kv    ::= "\"defer_until\"" ws ":" ws (date-string | "null")
+project-kv  ::= "\"project_id\"" ws ":" ws (string | "null")
+
+# Enumerated item kinds — the only allowed classifications (mirrors the schema enum).
+kind        ::= "\"capture\"" | "\"task\"" | "\"note\"" | "\"project\"" | "\"reference\""
+
+# ISO-8601 calendar date: YYYY-MM-DD. The grammar pins the SHAPE; whether the date
+# is the *correct* resolved day is a value concern the scorer checks, not the grammar.
+date-string ::= "\"" digit digit digit digit "-" digit digit "-" digit digit "\""
+
+# Permissive free-text string for the reasoned project_id link (Pitfall 1).
+string      ::= "\"" char* "\""
+char        ::= [^"\\] | "\\" escape
+escape      ::= ["\\/bfnrt] | "u" hex hex hex hex
+
+digit       ::= [0-9]
+hex         ::= [0-9a-fA-F]
+ws          ::= [ \t\n]*
