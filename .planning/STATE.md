@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-03-PLAN.md
-last_updated: "2026-06-15T09:38:00Z"
-last_activity: 2026-06-15 -- Completed Phase 01 Plan 03 (embedding storage path)
+stopped_at: Completed 01-05-PLAN.md
+last_updated: "2026-06-15T10:37:02Z"
+last_activity: 2026-06-15 -- Completed Phase 01 Plan 05 (graceful degradation / availability)
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 10
-  completed_plans: 7
-  percent: 35
+  completed_plans: 8
+  percent: 40
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-06-14)
 ## Current Position
 
 Phase: 01 (model-harness) — EXECUTING
-Plan: 4 of 6
+Plan: 5 of 6
 Status: Executing Phase 01
-Last activity: 2026-06-15 -- Completed Phase 01 Plan 03 (embedding storage path)
+Last activity: 2026-06-15 -- Completed Phase 01 Plan 05 (graceful degradation / availability)
 
-Progress: [████░░░░░░] 35%
+Progress: [████░░░░░░] 40%
 
 ## Performance Metrics
 
@@ -94,6 +94,9 @@ Recent decisions affecting current work:
 - [01-03]: the embed verb truncates an OVERSIZED vector to the leading EMBED_DIM dims (Matryoshka consistent-truncation rule — servers ignoring the dimensions param return native width, e.g. EmbeddingGemma-308M = 768) and errors LOUDLY on an UNDERSIZED vector; the same truncation rule MUST be applied at query time in Phase 2 semantic search
 - [01-03]: the embedding is DERIVED-ONLY — vec_items is a separate table keyed by item_id; the one-shot backfill READS the immutable captures and writes ONLY there, emitting NO op and never mutating a source item (D-10 / DATA-01 / CAP-03 / T-01-08, test-asserted op_log + payloads byte-identical)
 - [01-03]: vec0 honours neither UPSERT nor INSERT OR REPLACE on the PK — insert_embedding uses explicit delete-then-insert for upsert semantics on item_id (idempotent backfill re-run); sqlite-vec auto-extension must be registered BEFORE Connection::open (the hook fires at open, not retroactively)
+- [01-05]: graceful degradation = a pure transition(last,new) returning Some(ModelReturned) ONLY on Unreachable→Reachable; the actual app_handle.emit stays in the lib.rs timer so availability.rs is unit-testable via a test-double sink (no live Tauri/network); no busy poll (D-17, MODEL-05, T-01-13)
+- [01-05]: the availability probe runs in a low-frequency guarded timer mirroring the tickler interval and NEVER on the capture hot path; the standing exit check is codified as capture_path_has_no_llm_dependency (capture imports nothing from the model boundary, CAP-04 / T-01-14)
+- [01-05]: the UI-readable availability_status command returns a bool (reachable), reading the managed AvailabilityState flag (not a constant) — backend.rs untouched (no Serialize added); ModelFreeIndicator is a quiet shadcn-Card-only feature component (renders nothing while reachable), authoring no new src/components/ui/ primitive (D-15/D-16/D-20)
 
 ### Pending Todos
 
@@ -119,8 +122,8 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-15T09:38:00Z
-Stopped at: Completed 01-03-PLAN.md
+Last session: 2026-06-15T10:37:02Z
+Stopped at: Completed 01-05-PLAN.md
 Resume file: None
 
 Pending end-of-phase human-verify (per config human_verify_mode=end-of-phase):
