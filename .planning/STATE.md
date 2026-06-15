@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 1 context gathered
-last_updated: "2026-06-15T09:04:13.634Z"
-last_activity: 2026-06-15 -- Phase 01 execution started
+stopped_at: Completed 01-01-PLAN.md
+last_updated: "2026-06-15T09:15:26Z"
+last_activity: 2026-06-15 -- Completed Phase 01 Plan 01 (LLM boundary)
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 10
-  completed_plans: 4
-  percent: 17
+  completed_plans: 5
+  percent: 25
 ---
 
 # Project State
@@ -26,30 +26,31 @@ See: .planning/PROJECT.md (updated 2026-06-14)
 ## Current Position
 
 Phase: 01 (model-harness) — EXECUTING
-Plan: 1 of 6
+Plan: 2 of 6
 Status: Executing Phase 01
-Last activity: 2026-06-15 -- Phase 01 execution started
+Last activity: 2026-06-15 -- Completed Phase 01 Plan 01 (LLM boundary)
 
-Progress: [██████████] 100%
+Progress: [██░░░░░░░░] 17%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 4
-- Average duration: ~24 min
-- Total execution time: ~97 min
+- Total plans completed: 5
+- Average duration: ~22 min
+- Total execution time: ~108 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 00 | 4 | ~97 min | ~24 min |
+| 01 | 1 | ~11 min | ~11 min |
 
 **Recent Trend:**
 
-- Last 5 plans: 00-01 (~25 min, recovery close-out), 00-03 (~20 min, tickler), 00-02 (~22 min, capture surface), 00-04 (~30 min, journal substrate)
-- Trend: —
+- Last 5 plans: 00-03 (~20 min, tickler), 00-02 (~22 min, capture surface), 00-04 (~30 min, journal substrate), 01-01 (~11 min, LLM boundary)
+- Trend: faster (scaffolding plan, model-free)
 
 *Updated after each plan completion*
 
@@ -78,6 +79,13 @@ Recent decisions affecting current work:
 - [00-04]: stated values vs observed behavior modeled as a DISTINCT Kind::Value + v_values view (D-12) — the gap is expressible in schema now with NO computation/belief-writing (dossier is a later phase); journal provenance (source_signal/observed_at) reuses the 0001-reserved columns, never re-added
 - [00-04]: retain/evaporate is a WRITTEN policy (docs/retention-policy.md) guarded by a CI doc-existence check — Phase 0 documents the policy only, builds NO retention sweep; forgetting = tombstone + retention, not hard delete; voice keeps transcript only, never the audio blob (D-06)
 - [00-04]: JournalPrompt uses an inline shadcn Card (not a Dialog primitive) — CLAUDE.md forbids new component primitives and none exists; an inline card is gentler than a modal (D-11)
+- [01-01]: The one swappable LLM boundary is a single `LlmBackend` trait (parse/clarify_route/embed/available) + `LlmError`, mirroring harness/voice.rs Transcriber/VoiceError; backend identity is pure config data (BackendConfig), never a code branch (MODEL-01)
+- [01-01]: EMBED_DIM=512 lives in llm/backend.rs as the single source of truth coupling the future migration 0004 vec0 DDL to the embed assert (D-09, Pitfall 4); never hard-coded elsewhere
+- [01-01]: build_body sets EXACTLY ONE structured field per StructuredMode — grammar (Gbnf/llama.cpp) | response_format (JsonSchema/MLX) | neither (None); structurally impossible to set both (D-07 / llama.cpp #11988/#11847)
+- [01-01]: LlmConfig holds separate generate vs embed BackendConfigs so embeddings can run on a different server/model than the chat verbs (RESEARCH Open Question 1); localhost-only, dummy api key, no remote path built (D-05)
+- [01-01]: the COMPLETE llm/ module tree (incl. empty embed/availability/eval placeholders) is declared up front so Plans 02-05 fill bodies without re-editing any mod.rs (parallel-safe); harness imports zero llm code (Anti-Pattern 5 / T-01-03, grep-asserted)
+- [01-01]: StubBackend is a plain `pub` struct (not #[cfg(test)]) so Plan 04's eval CLI uses it as a --stub dry-run; keeps the whole suite model-free (no network/download)
+- [01-01]: async-openai 0.41 needs chat-completion+embedding features (pull in the _api-gated typed Client) alongside byot — byot alone does not expose Client/config (deviation from plan's `byot`-only feature spec)
 
 ### Pending Todos
 
@@ -103,12 +111,13 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-14T17:16:27.843Z
-Stopped at: Phase 1 context gathered
-Resume file: .planning/phases/01-model-harness/01-CONTEXT.md
+Last session: 2026-06-15T09:15:26Z
+Stopped at: Completed 01-01-PLAN.md
+Resume file: None
 
 Pending end-of-phase human-verify (per config human_verify_mode=end-of-phase):
 
+- 01-01: package-legitimacy verification of async-openai / jsonschema / async-trait / clap (all [ASSUMED]) BEFORE any LIVE model use — blocking-human gate in Plan 06; build-only use this plan (suite stays model-free)
 - 00-02 Task 1: whisper-rs package-legitimacy verification BEFORE enabling `--features whisper` (sandbox-denied crates.io lookup; checklist in 00-02-SUMMARY.md)
 - 00-02 Task 4: live OS hotkey popup + live mic→STT verbatim verification (run `cargo tauri dev --features whisper`; checklist in 00-02-SUMMARY.md; add NSMicrophoneUsageDescription to Info.plist for the live run)
 - 00-04: live journal GUI smoke (`cargo tauri dev`) — write an entry → see it re-read; the once-a-day prompt appears gently + dismisses (checklist in 00-04-SUMMARY.md)

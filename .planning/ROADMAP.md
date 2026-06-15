@@ -70,7 +70,7 @@ Plans:
 
 **Wave 1**
 
-- [ ] 01-01-PLAN.md — The swappable boundary: LlmBackend trait + config + async-openai impl + stub; full llm/ skeleton (MODEL-01/03)
+- [x] 01-01-PLAN.md — The swappable boundary: LlmBackend trait + config + async-openai impl + stub; full llm/ skeleton (MODEL-01/03)
 
 **Wave 2** *(blocked on Wave 1)*
 
@@ -161,7 +161,7 @@ Phases execute in numeric order: 0 → 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 0. Deterministic Foundation | 4/4 | Complete | 2026-06-15 |
-| 1. Model Harness | 0/6 | Not started | - |
+| 1. Model Harness | 1/6 | In progress | - |
 | 2. Clarify & Organize | 0/TBD | Not started | - |
 | 3. The Daily Surface | 0/TBD | Not started | - |
 | 4. Learning Engine & Reviews | 0/TBD | Not started | - |
