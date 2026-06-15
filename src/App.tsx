@@ -3,6 +3,7 @@ import { QuickCapture } from "@/capture/QuickCapture";
 import { VoiceButton } from "@/capture/VoiceButton";
 import { Inbox } from "@/lists/Inbox";
 import { Journal } from "@/journal/Journal";
+import { ModelFreeIndicator } from "@/components/ModelFreeIndicator";
 import { invoke } from "@tauri-apps/api/core";
 
 export interface InboxItem {
@@ -30,6 +31,7 @@ export default function App() {
         <p className="text-sm text-muted-foreground">
           Get it out of your head. One append-only inbox you own.
         </p>
+        <ModelFreeIndicator />
       </header>
       <QuickCapture onCaptured={refresh} />
       <VoiceButton onCaptured={refresh} />

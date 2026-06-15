@@ -18,6 +18,9 @@ use std::sync::{Arc, Mutex};
 
 use commands::AppState;
 use harness::tickler;
+use llm::availability::{self, AvailabilityState, MODEL_RETURNED_EVENT};
+use llm::config::LlmConfig;
+use llm::openai_compat::OpenAiCompatBackend;
 use store::clock::{Clock, SystemClock};
 use store::ids::new_actor_id;
 use store::Store;
@@ -75,10 +78,17 @@ pub fn run() {
             // stable per-device actor id; for now a fresh id per launch is
             // sufficient because counters are sourced from the op log.
             let actor = new_actor_id();
+            // The model boundary the availability timer probes (D-17). Backend
+            // identity is pure config (MODEL-01); the localhost default is used.
+            // No network call happens at construction (the client is lazy) and
+            // the capture path never touches this (Anti-Pattern 5 / T-01-14).
+            let backend = Arc::new(OpenAiCompatBackend::new(LlmConfig::default().generate));
             app.manage(AppState {
                 store: Arc::new(store),
                 actor,
                 last_swept: Mutex::new(None),
+                availability: Mutex::new(AvailabilityState::new()),
+                backend,
             });
 
             // D-09 trigger 1 — first-open-per-day catch-up: sweep due deferred
@@ -104,6 +114,39 @@ pub fn run() {
                         ticker.tick().await;
                         let state = handle.state::<AppState>();
                         sweep_if_new_day(&state, &SystemClock);
+                    }
+                });
+            }
+
+            // D-17/MODEL-05 — low-frequency model-availability probe. Mirrors the
+            // tickler interval timer above: a guarded "act only on change" loop,
+            // never a tight poll (T-01-13). Each tick probes the configured
+            // backend's reachability, folds the result into the managed
+            // AvailabilityState, and emits the transition-only `"model-returned"`
+            // event ONLY on the Unreachable→Reachable edge — the moment the WebView
+            // re-lights model-using affordances. The probe NEVER sits on the
+            // capture path; capture stays model-free with the model killed.
+            {
+                use tauri::{Emitter, Manager};
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    let mut ticker =
+                        tokio::time::interval(std::time::Duration::from_secs(30));
+                    loop {
+                        ticker.tick().await;
+                        let state = handle.state::<AppState>();
+                        // Probe off the hot path; clone the Arc so the lock is not
+                        // held across the await.
+                        let backend = state.backend.clone();
+                        let probed = availability::probe(backend.as_ref()).await;
+                        let mut guard =
+                            state.availability.lock().expect("availability poisoned");
+                        let emit_handle = handle.clone();
+                        availability::drive(&mut guard, probed, &mut |_event| {
+                            // Transition-only emit (Unreachable→Reachable). Phase 2+
+                            // consumes; the WebView indicator listens for this.
+                            let _ = emit_handle.emit(MODEL_RETURNED_EVENT, ());
+                        });
                     }
                 });
             }
@@ -142,6 +185,7 @@ pub fn run() {
             commands::journal::write_journal_entry,
             commands::journal::list_journal,
             commands::journal::todays_journal_prompt,
+            commands::llm::availability_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running kairostime");
