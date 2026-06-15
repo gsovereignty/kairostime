@@ -65,7 +65,26 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. User can run the same tasks against different models on different hardware and compare results via a benchmark/eval runner
   4. All generation and embedding run on-device by default (the model of the user never leaves the device in readable form), and when no model is reachable the app degrades gracefully to a plain GTD tool
 
-**Plans**: TBD
+**Plans**: 6 plans
+Plans:
+
+**Wave 1**
+
+- [ ] 01-01-PLAN.md — The swappable boundary: LlmBackend trait + config + async-openai impl + stub; full llm/ skeleton (MODEL-01/03)
+
+**Wave 2** *(blocked on Wave 1)*
+
+- [ ] 01-02-PLAN.md — Parse verb: GBNF + schema + jsonschema backstop + gold fixtures + value-accuracy scorer (MODEL-03/04)
+- [ ] 01-03-PLAN.md — Embedding: migration 0004 vec0@512 + dim-asserted embed verb + derived-only one-shot backfill (MODEL-06)
+
+**Wave 3** *(blocked on Wave 2)*
+
+- [ ] 01-04-PLAN.md — Eval gate (floor + no-regression) + clarify/route verb + report + clap benchmark CLI (MODEL-02/04)
+- [ ] 01-05-PLAN.md — Graceful degradation: availability transition event + model-killed exit check + quiet shadcn indicator (MODEL-05)
+
+**Wave 4** *(blocked on Wave 3)*
+
+- [ ] 01-06-PLAN.md — Live verify (human): package-legitimacy gate + MLX-vs-llama.cpp spike + baseline floors + live backfill + benchmark row (MODEL-02/04/06)
 
 ### Phase 2: Clarify & Organize
 
@@ -142,7 +161,7 @@ Phases execute in numeric order: 0 → 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 0. Deterministic Foundation | 4/4 | Complete | 2026-06-15 |
-| 1. Model Harness | 0/TBD | Not started | - |
+| 1. Model Harness | 0/6 | Not started | - |
 | 2. Clarify & Organize | 0/TBD | Not started | - |
 | 3. The Daily Surface | 0/TBD | Not started | - |
 | 4. Learning Engine & Reviews | 0/TBD | Not started | - |

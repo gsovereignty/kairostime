@@ -468,22 +468,25 @@ CREATE VIRTUAL TABLE IF NOT EXISTS vec_items USING vec0(
 | A5 | LM Studio's MLX runtime (Outlines-backed) is a more stable structured-output surface than raw `mlx_lm.server` | Pitfall 2 | Low — either MLX server works behind the same `/v1` boundary; pick whichever passes the gate |
 | A6 | `async-openai` `OpenAIConfig::with_api_base` works against localhost OpenAI-compatible servers (confirmed pattern for Ollama/LM Studio) | Pattern 1 / Code Examples | Low — verified via docs + community usage |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Does the user's chosen MLX server expose `/v1/embeddings`, or is embedding a separate model/server?**
    - What we know: MLX chat servers expose `/v1/chat/completions`; embedding support varies by server. EmbeddingGemma is the chosen embedding model (D-08).
    - What's unclear: Whether the *same* MLX server serves both chat and EmbeddingGemma embeddings, or whether the embed verb points at a *different* base_url (still localhost, still `/v1/embeddings`).
    - Recommendation: Make `embed` use its **own `BackendConfig`** (separate base_url/model) — generation and embedding are independent backends behind the same boundary. The config format (Claude's discretion) should allow two backend entries.
+   - **RESOLVED (Plan 01-01 Task 2):** `embed` gets its own `BackendConfig` inside `LlmConfig` (separate base_url + model). Generation and embedding are independent backend entries behind the same `/v1` boundary, so the same MLX server is *not* assumed to serve both — config selects each independently.
 
 2. **Is a second (weaker) machine available for the cross-hardware benchmark, or is cross-hardware proven by report-schema + one run?**
    - What we know: D-19 requires the report to record `{model,backend,hardware}`; the user's dev box is Apple Silicon.
    - What's unclear: Whether a non-Apple/weaker target exists this phase.
    - Recommendation: Build the runner to *support* multiple hardware rows; if only one machine exists, the cross-hardware capability is proven by the report schema + a single populated row, with a note that additional rows are added when hardware is available. Flag as a possible human-verify.
+   - **RESOLVED (Plan 01-04 Task 3 + Plan 01-06 Task 3):** The runner supports multiple `{model,backend,hardware}` rows; a single populated row plus the portable report schema proves the cross-hardware *capability*. Additional rows on other hardware are added as a human-verify step (Plan 01-06) when a second machine is available — not a code change.
 
 3. **Concrete per-verb accuracy floor values (D-14, Claude's discretion).**
    - What we know: The floor must be set from measured baselines, not guessed.
    - What's unclear: No baseline exists until the first model is run against the gold set.
    - Recommendation: Plan a task that (a) authors the gold set, (b) runs the incumbent/first model to establish a baseline, (c) sets the floor at/just-below that baseline so it is meaningful but achievable. The *incumbent* for "no-regression" is whatever model is configured as default when the gate first runs.
+   - **RESOLVED (Plan 01-04 Task 2 → Plan 01-06 Task 2):** The floor table ships in `eval/mod.rs` as a code constant with placeholders explicitly marked "set from measured baseline in Plan 06". Plan 01-06 runs the incumbent against the gold set, records `eval-baseline.json`, and transcribes per-verb floors at/just-below the measured baseline. Floors are derived, never guessed.
 
 ## Environment Availability
 

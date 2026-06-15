@@ -99,6 +99,13 @@ CRDT engine (deferred milestone).
   reachability *and* emits a "model returned" event so later phases can trigger backlog
   reprocessing of items captured while offline, without polling. The standing exit check —
   "capture works with the model process killed" — must hold.
+- **D-20 (shadcn rule interpretation, user-confirmed 2026-06-15):** The CLAUDE.md global rule
+  *"always use existing shadcn components for UI components, do not create any new components"*
+  prohibits authoring **new shadcn primitive components under `src/components/ui/`** — it does
+  **not** prohibit a thin **feature component** that *composes* existing primitives. The Phase 1
+  model-free indicator is therefore implemented as a feature component
+  (`src/components/ModelFreeIndicator.tsx`, mirroring the existing `VoiceButton.tsx` pattern) that
+  reuses existing shadcn primitives only. No new `src/components/ui/` primitive may be created.
 
 ### Scope line & benchmark runner (MODEL-02)
 - **D-18:** **Done line = the harness, proven via eval/benchmark — no feature wiring.**
