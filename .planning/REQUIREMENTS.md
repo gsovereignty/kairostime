@@ -50,7 +50,7 @@ Requirements for the first milestone (spec Phases 0–3, daily/weekly/monthly rh
 ### Model Harness
 
 - [ ] **MODEL-01**: All parse/clarify/route/embed calls go through a single swappable backend behind an OpenAI-compatible boundary (config selects the backend)
-- [ ] **MODEL-02**: User can run the same parse/clarify/route tasks against different models on different hardware and compare results (a benchmark/eval runner)
+- [x] **MODEL-02**: User can run the same parse/clarify/route tasks against different models on different hardware and compare results (a benchmark/eval runner)
 - [x] **MODEL-03**: Structured model outputs use grammar/JSON-schema-constrained decoding
 - [x] **MODEL-04**: A held-out eval set measures value accuracy (not just parse rate) and gates adoption of any candidate model
 - [x] **MODEL-05**: When no model is reachable, the app degrades gracefully to a plain GTD tool
@@ -153,7 +153,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TICK-04 | Phase 0 | Complete |
 | REFL-02 | Phase 0 | Complete (00-04) |
 | MODEL-01 | Phase 1 | Pending |
-| MODEL-02 | Phase 1 | Pending |
+| MODEL-02 | Phase 1 | Complete (01-04) |
 | MODEL-03 | Phase 1 | Complete (01-02) |
 | MODEL-04 | Phase 1 | Complete (01-02) |
 | MODEL-05 | Phase 1 | Complete (01-05) |

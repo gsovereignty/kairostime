@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-05-PLAN.md
-last_updated: "2026-06-15T10:37:02Z"
-last_activity: 2026-06-15 -- Completed Phase 01 Plan 05 (graceful degradation / availability)
+stopped_at: Completed 01-04-PLAN.md
+last_updated: "2026-06-15T10:48:24Z"
+last_activity: 2026-06-15 -- Completed Phase 01 Plan 04 (eval gate + clarify/route verb + benchmark CLI)
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 10
-  completed_plans: 8
-  percent: 40
+  completed_plans: 9
+  percent: 45
 ---
 
 # Project State
@@ -26,31 +26,31 @@ See: .planning/PROJECT.md (updated 2026-06-14)
 ## Current Position
 
 Phase: 01 (model-harness) — EXECUTING
-Plan: 5 of 6
+Plan: 6 of 6
 Status: Executing Phase 01
-Last activity: 2026-06-15 -- Completed Phase 01 Plan 05 (graceful degradation / availability)
+Last activity: 2026-06-15 -- Completed Phase 01 Plan 04 (eval gate + clarify/route verb + benchmark CLI)
 
-Progress: [████░░░░░░] 40%
+Progress: [████▌░░░░░] 45%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 7
-- Average duration: ~18 min
-- Total execution time: ~126 min
+- Total plans completed: 9
+- Average duration: ~16 min
+- Total execution time: ~150 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 00 | 4 | ~97 min | ~24 min |
-| 01 | 3 | ~29 min | ~10 min |
+| 01 | 5 | ~53 min | ~11 min |
 
 **Recent Trend:**
 
-- Last 5 plans: 00-04 (~30 min, journal substrate), 01-01 (~11 min, LLM boundary), 01-02 (~13 min, parse verb slice), 01-03 (~5 min, embedding storage path)
-- Trend: faster (model-free vertical slices)
+- Last 5 plans: 01-01 (~11 min, LLM boundary), 01-02 (~13 min, parse verb slice), 01-03 (~5 min, embedding storage path), 01-05 (~10 min, graceful degradation), 01-04 (~14 min, eval gate + clarify/route + benchmark CLI)
+- Trend: steady (model-free vertical slices)
 
 *Updated after each plan completion*
 
@@ -97,6 +97,12 @@ Recent decisions affecting current work:
 - [01-05]: graceful degradation = a pure transition(last,new) returning Some(ModelReturned) ONLY on Unreachable→Reachable; the actual app_handle.emit stays in the lib.rs timer so availability.rs is unit-testable via a test-double sink (no live Tauri/network); no busy poll (D-17, MODEL-05, T-01-13)
 - [01-05]: the availability probe runs in a low-frequency guarded timer mirroring the tickler interval and NEVER on the capture hot path; the standing exit check is codified as capture_path_has_no_llm_dependency (capture imports nothing from the model boundary, CAP-04 / T-01-14)
 - [01-05]: the UI-readable availability_status command returns a bool (reachable), reading the managed AvailabilityState flag (not a constant) — backend.rs untouched (no Serialize added); ModelFreeIndicator is a quiet shadcn-Card-only feature component (renders nothing while reachable), authoring no new src/components/ui/ primitive (D-15/D-16/D-20)
+- [01-04]: clarify_route mirrors parse end-to-end (structure-only GBNF + mirrored schema, classification enum + targets array; decode_route validates-BEFORE-deserialize) and REUSES Plan 02's schema-parameterized validate_against_schema verbatim — schema-violating route output is rejected, never a trusted RouteOut (D-06/D-07/T-01-10)
+- [01-04]: the adoption gate is PURE logic — gate(candidate, incumbent, floors) Adopts ONLY when, for EVERY verb, candidate >= floor AND candidate >= incumbent; any below-floor OR regression rejects (one reason per failing verb). Per-verb floor AND no-regression is the D-14/MODEL-04 discipline (T-01-12)
+- [01-04]: per-verb floors are a code-owned PLACEHOLDER_FLOORS constant marked baseline-set-in-Plan-06 (Open Question 3 — floors derived from a MEASURED incumbent run, never guessed); the no-regression half bites now, the absolute floor is calibrated live in Plan 06
+- [01-04]: score_route measures VALUE not parse-rate — classification by enum normalization (reusing the parse scorer's case/space helper), targets by order-independent SET match (the route analog of parse's calendar-day date equality)
+- [01-04]: the Report carries hardware as a first-class row column with peak_memory_mb + time_to_first_token_ms (Pitfall 6) so the cross-hardware comparison is schema-native even with one machine populated; Deserialize added (unlike views.rs UI-only rows) because the artifact round-trips JSON/JSONL (D-19)
+- [01-04]: the eval/benchmark CLI is a SEPARATE bin (src/bin/eval.rs), NOT a Tauri command (never in invoke_handler, D-18/T-01-11); times with std::time::Instant not literal criterion (A1); --stub is a fully-offline model-free dry run, the LIVE model run is the Plan 06 human-verify
 
 ### Pending Todos
 
@@ -122,8 +128,8 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-15T10:37:02Z
-Stopped at: Completed 01-05-PLAN.md
+Last session: 2026-06-15T10:48:24Z
+Stopped at: Completed 01-04-PLAN.md
 Resume file: None
 
 Pending end-of-phase human-verify (per config human_verify_mode=end-of-phase):
