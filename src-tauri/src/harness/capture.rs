@@ -146,4 +146,47 @@ mod offline_with_process_killed {
         assert_eq!(inbox[0].id, id);
         assert_eq!(inbox[0].text, "offline thought");
     }
+
+    /// The standing exit check (D-17, Pitfall 5 / Anti-Pattern 5): the capture
+    /// module must import NOTHING from the model boundary, so capture keeps
+    /// working with the model process killed even after the model module exists.
+    /// This is a source-level guard — it scans this very file's text for any
+    /// model-boundary reference and asserts its absence (T-01-14). If a future
+    /// edit wires an LLM call onto the capture path, this test goes red.
+    #[test]
+    fn capture_path_has_no_llm_dependency() {
+        // Embedded at compile time — the exact source of the capture module.
+        let src = include_str!("capture.rs");
+
+        // Build the needles by concatenation so that neither this test's text
+        // nor a repo-wide grep for the model-boundary import produces a FALSE
+        // positive against the guard itself — the needles never appear as
+        // literals anywhere in this file.
+        let boundary = "llm";
+        let crate_path = format!("crate::{boundary}"); // the crate-qualified module
+        let use_import = format!("use {crate_path}"); // a direct import of it
+        let module_ref = format!("{crate_path}::"); // a crate-qualified path into it
+        let bare_ref = format!("{boundary}::"); // any bare path into it
+
+        // Strip THIS test's own body from the scan: the assertion messages
+        // mention the boundary by name, but they are not a dependency. We only
+        // assert against the production capture code above this fn.
+        let production = src
+            .split("fn capture_path_has_no_llm_dependency")
+            .next()
+            .expect("the test fn name splits the source");
+
+        assert!(
+            !production.contains(&use_import),
+            "capture.rs must not import the model boundary — capture stays model-free (D-17, CAP-04)"
+        );
+        assert!(
+            !production.contains(&module_ref),
+            "capture.rs must not reference the model boundary module — no model on the capture path (Anti-Pattern 5)"
+        );
+        assert!(
+            !production.contains(&bare_ref),
+            "capture.rs must reference nothing from the model boundary (T-01-14)"
+        );
+    }
 }
