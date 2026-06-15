@@ -31,12 +31,30 @@ pub(crate) const PARSE_GBNF: &str = include_str!("grammars/parse.gbnf");
 /// D-07 backstop the decode path validates every parse output against before trust.
 pub(crate) const PARSE_SCHEMA_JSON: &str = include_str!("grammars/parse.schema.json");
 
+/// The GBNF grammar constraining `clarify_route`-verb output, embedded at compile
+/// time (mirrors [`PARSE_GBNF`]). Structure-only (Pitfall 1); the route schema is
+/// the source of truth this grammar mirrors.
+pub(crate) const CLARIFY_ROUTE_GBNF: &str = include_str!("grammars/clarify_route.gbnf");
+
+/// The JSON Schema mirroring [`CLARIFY_ROUTE_GBNF`], embedded at compile time. The
+/// D-07 backstop every decoded clarify_route output is validated against before trust.
+pub(crate) const CLARIFY_ROUTE_SCHEMA_JSON: &str = include_str!("grammars/clarify_route.schema.json");
+
 /// The parse schema parsed once into a [`Value`] for the [`validate_against_schema`]
 /// backstop. Parsing the embedded asset cannot fail at runtime (it is a checked-in,
 /// valid Draft 2020-12 schema), so an `expect` here is a compile-asset invariant.
 pub(crate) fn parse_schema() -> Value {
     serde_json::from_str(PARSE_SCHEMA_JSON)
         .expect("embedded parse.schema.json is valid JSON (compile-asset invariant)")
+}
+
+/// The clarify_route schema parsed once into a [`Value`] for the
+/// [`validate_against_schema`] backstop (mirrors [`parse_schema`]). The embedded
+/// asset is a checked-in valid Draft 2020-12 schema, so the `expect` is a
+/// compile-asset invariant.
+pub(crate) fn clarify_route_schema() -> Value {
+    serde_json::from_str(CLARIFY_ROUTE_SCHEMA_JSON)
+        .expect("embedded clarify_route.schema.json is valid JSON (compile-asset invariant)")
 }
 
 /// Reusable jsonschema backstop (D-07 defense-in-depth): validate an untrusted
@@ -77,6 +95,21 @@ pub(crate) fn decode_parse(raw: &str) -> Result<ParseOut, LlmError> {
     let validated = validate_against_schema(raw, &parse_schema())?;
     serde_json::from_value(validated)
         .map_err(|e| LlmError::SchemaValidation(format!("validated JSON is not a ParseOut: {e}")))
+}
+
+/// Decode a raw clarify_route-verb model response into a trusted [`RouteOut`]:
+/// validate the raw JSON against the embedded clarify_route schema FIRST (the D-07
+/// backstop), THEN deserialize. Schema-violating output is rejected as
+/// [`LlmError::SchemaValidation`] and NEVER becomes a `RouteOut` (T-01-10). Mirrors
+/// [`decode_parse`] exactly — same validate-BEFORE-deserialize contract, reusing the
+/// schema-parameterized [`validate_against_schema`] backstop (Plan 02 D-07).
+// Exercised by the decode tests now; the live `clarify_route` verb body (later wave)
+// is its non-test caller. Allowed-unused so the scaffold builds warning-free.
+#[allow(dead_code)]
+pub(crate) fn decode_route(raw: &str) -> Result<RouteOut, LlmError> {
+    let validated = validate_against_schema(raw, &clarify_route_schema())?;
+    serde_json::from_value(validated)
+        .map_err(|e| LlmError::SchemaValidation(format!("validated JSON is not a RouteOut: {e}")))
 }
 
 /// The OpenAI-compatible HTTP backend. Holds its [`BackendConfig`] and a typed
@@ -160,9 +193,18 @@ impl LlmBackend for OpenAiCompatBackend {
         unimplemented!("live /v1 POST lands later; raw output decodes via decode_parse (validate-then-deserialize)")
     }
 
-    async fn clarify_route(&self, _input: &str) -> Result<RouteOut, LlmError> {
-        // Thin this plan: the live route decode lands in Plan 04.
-        unimplemented!("live clarify_route decode lands in Plan 04")
+    async fn clarify_route(&self, input: &str) -> Result<RouteOut, LlmError> {
+        // Attach the per-verb structured decoder by selecting EXACTLY ONE field
+        // (grammar XOR response_format, never both — D-07) via build_body, using
+        // the embedded clarify_route grammar + mirrored schema (mirrors `parse`).
+        let messages = json!([{ "role": "user", "content": input }]);
+        let _body = build_body(&self.cfg, messages, CLARIFY_ROUTE_GBNF, &clarify_route_schema());
+        // The live `/v1/chat/completions` POST that sends `_body` and reads the raw
+        // assistant text lands in a later wave; the seam proven now is the decode
+        // contract: every raw model response flows through `decode_route`, which
+        // validates against the schema (D-07 backstop) BEFORE deserializing into a
+        // trusted RouteOut. No network call this plan (suite stays model-free).
+        unimplemented!("live /v1 POST lands later; raw output decodes via decode_route (validate-then-deserialize)")
     }
 
     async fn embed(&self, _text: &str) -> Result<Vec<f32>, LlmError> {
@@ -291,5 +333,48 @@ mod openai_compat {
         // A malformed candidate is rejected BEFORE becoming a ParseOut.
         let malformed = r#"{ "kind": 42 }"#; // kind must be a string in the enum
         assert!(decode_parse(malformed).is_err(), "malformed candidate must not become a ParseOut");
+    }
+
+    /// D-07 backstop for the route verb (T-01-10), load-bearing: a clarify_route
+    /// decoded output is jsonschema-validated against clarify_route.schema.json
+    /// BEFORE deserializing into a trusted RouteOut. A well-formed candidate passes
+    /// (validate-BEFORE-deserialize); a schema-violating payload (classification
+    /// outside the enum; targets carrying a non-string) is REJECTED as an LlmError
+    /// and NEVER becomes a RouteOut — the same discipline as `parse`.
+    #[test]
+    fn route_decode_validates_then_deserializes() {
+        // Well-formed: valid classification + resolved target → trusted RouteOut.
+        let good = r#"{ "classification": "next_action", "targets": ["launch"] }"#;
+        let out = decode_route(good).expect("well-formed route output passes the backstop");
+        assert_eq!(out.classification, "next_action");
+        assert_eq!(out.targets, vec!["launch".to_string()]);
+
+        // Well-formed empty-targets case → still trusted.
+        let good_empty = r#"{ "classification": "reference", "targets": [] }"#;
+        let out = decode_route(good_empty).expect("empty-targets route output passes the backstop");
+        assert_eq!(out.classification, "reference");
+        assert!(out.targets.is_empty());
+
+        // `classification` outside the enum → rejected (T-01-10: a plausible-looking
+        // JSON with a wrong route value must still fail the schema).
+        let bad_class = r#"{ "classification": "teleport", "targets": [] }"#;
+        let err = decode_route(bad_class).expect_err("classification outside enum must be rejected");
+        assert!(
+            matches!(err, LlmError::SchemaValidation(_)),
+            "expected SchemaValidation, got {err:?}"
+        );
+
+        // `targets` carrying a non-string element → rejected by the items schema.
+        let bad_targets = r#"{ "classification": "project", "targets": [42] }"#;
+        let err = decode_route(bad_targets).expect_err("non-string target must be rejected");
+        assert!(
+            matches!(err, LlmError::SchemaValidation(_)),
+            "expected SchemaValidation, got {err:?}"
+        );
+
+        // Malformed (non-JSON) raw output → rejected, never deserialized.
+        let not_json = r#"{ "classification": "project", "#;
+        let err = decode_route(not_json).expect_err("malformed JSON must be rejected");
+        assert!(matches!(err, LlmError::SchemaValidation(_)));
     }
 }

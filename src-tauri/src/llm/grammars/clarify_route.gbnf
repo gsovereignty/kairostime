@@ -1,0 +1,35 @@
+# GBNF grammar for the `clarify_route` verb (D-06).
+#
+# Constrains STRUCTURE only (Pitfall 1 / D-13), mirroring parse.gbnf: it pins the
+# JSON object shape, the `classification` enum (the GTD list the router would file
+# the item under), and `targets` as an array of free-text link ids. Value accuracy
+# (the RIGHT classification, the RIGHT resolved targets) is NOT enforced here —
+# that is the job of the field-level gold scorer (score.rs, score_route). The
+# grammar only guarantees the decoder emits structurally-valid, deserializable
+# JSON; the jsonschema backstop in openai_compat.rs (validate_against_schema)
+# re-checks the same shape defensively (D-07), and is the source of truth this
+# grammar mirrors.
+#
+# llama.cpp `grammar` field ONLY — never set alongside `response_format` (D-07,
+# llama.cpp #11988/#11847). The mirrored JSON Schema (clarify_route.schema.json)
+# carries the equivalent constraints for JsonSchema-mode backends (MLX / LM Studio).
+
+root           ::= "{" ws class-kv ws "," ws targets-kv ws "}" ws
+
+class-kv       ::= "\"classification\"" ws ":" ws classification
+targets-kv     ::= "\"targets\"" ws ":" ws targets
+
+# Enumerated GTD classifications — the only allowed routes (mirrors the schema enum).
+classification ::= "\"next_action\"" | "\"project\"" | "\"reference\"" | "\"someday\"" | "\"waiting_for\""
+
+# An array of resolved link ids (project/area). Permissive free-text strings inside
+# (Pitfall 1 — reasoned links, not a fixed enum); the array MAY be empty.
+targets        ::= "[" ws "]" | "[" ws string (ws "," ws string)* ws "]"
+
+# Permissive free-text string for a reasoned target link (Pitfall 1).
+string         ::= "\"" char* "\""
+char           ::= [^"\\] | "\\" escape
+escape         ::= ["\\/bfnrt] | "u" hex hex hex hex
+
+hex            ::= [0-9a-fA-F]
+ws             ::= [ \t\n]*

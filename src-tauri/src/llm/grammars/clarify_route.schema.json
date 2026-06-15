@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kairostime:llm/clarify_route",
+  "title": "RouteOut",
+  "description": "Mirrors src-tauri/src/llm/backend.rs RouteOut and clarify_route.gbnf. Constrains STRUCTURE only (Pitfall 1 / D-13): the classification enum (the GTD list the router files the item under) and targets as an array of free-text link ids. Value accuracy (right classification / right resolved targets) is scored field-level against gold (score.rs score_route), NOT enforced here. This schema is the D-07 jsonschema backstop the harness validates every decoded clarify_route output against before trusting it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["classification", "targets"],
+  "properties": {
+    "classification": {
+      "description": "The GTD classification the router chose. Enumerated to mirror the GBNF classification rule.",
+      "type": "string",
+      "enum": ["next_action", "project", "reference", "someday", "waiting_for"]
+    },
+    "targets": {
+      "description": "Resolved link targets (project/area ids) the route attached, if any. Permissive free-text ids (Pitfall 1 — reasoned links, not a fixed enum). MAY be empty.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

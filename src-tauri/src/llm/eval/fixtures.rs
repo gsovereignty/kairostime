@@ -11,12 +11,17 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::llm::backend::ParseOut;
+use crate::llm::backend::{ParseOut, RouteOut};
 
 /// The embedded parse gold JSONL (one JSON object per line). Lives at
 /// `src-tauri/eval/parse.gold.jsonl`; embedded so it ships with the binary and the
 /// eval is reproducible without a working-directory assumption.
 const PARSE_GOLD_JSONL: &str = include_str!("../../../eval/parse.gold.jsonl");
+
+/// The embedded clarify_route gold JSONL (one JSON object per line). Lives at
+/// `src-tauri/eval/clarify_route.gold.jsonl`; embedded like the parse gold so the
+/// route eval is CI-deterministic with no working-directory assumption.
+const ROUTE_GOLD_JSONL: &str = include_str!("../../../eval/clarify_route.gold.jsonl");
 
 /// One hand-authored gold record: a raw capture `input`, the `today` ISO anchor it
 /// was authored against (so relative-date phrasing resolves deterministically), and
@@ -45,6 +50,38 @@ pub fn load_parse_gold() -> anyhow::Result<Vec<ParseGold>> {
         }
         let record: ParseGold = serde_json::from_str(trimmed).map_err(|e| {
             anyhow::anyhow!("malformed parse gold at line {}: {e}", idx + 1)
+        })?;
+        out.push(record);
+    }
+    Ok(out)
+}
+
+/// One hand-authored clarify_route gold record: a raw capture `input` and the
+/// `expected` structured [`RouteOut`] the router should produce (the GTD
+/// classification + any resolved link targets). Mirrors [`ParseGold`]; the route
+/// verb carries no `today` anchor because routing is not date-relative.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RouteGold {
+    /// The raw capture text fed to the clarify_route verb.
+    pub input: String,
+    /// The structured route the verb is expected to produce for `input`.
+    pub expected: RouteOut,
+}
+
+/// Load the embedded clarify_route gold JSONL into a `Vec<RouteGold>`.
+///
+/// Mirrors [`load_parse_gold`]: parses one record per non-empty line, erroring on
+/// the FIRST malformed line with its 1-based line number (no silent skip — D-12
+/// trust). Blank lines are skipped (they carry no record), not treated as errors.
+pub fn load_route_gold() -> anyhow::Result<Vec<RouteGold>> {
+    let mut out = Vec::new();
+    for (idx, line) in ROUTE_GOLD_JSONL.lines().enumerate() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let record: RouteGold = serde_json::from_str(trimmed).map_err(|e| {
+            anyhow::anyhow!("malformed route gold at line {}: {e}", idx + 1)
         })?;
         out.push(record);
     }

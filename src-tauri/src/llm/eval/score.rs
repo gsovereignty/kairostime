@@ -20,8 +20,8 @@
 
 use chrono::NaiveDate;
 
-use crate::llm::backend::ParseOut;
-use crate::llm::eval::fixtures::ParseGold;
+use crate::llm::backend::{ParseOut, RouteOut};
+use crate::llm::eval::fixtures::{ParseGold, RouteGold};
 
 /// One field's correctness verdict against the gold (RESEARCH Pattern 3).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -64,10 +64,47 @@ pub fn value_accuracy(scores: &[FieldScore]) -> f64 {
     correct as f64 / scores.len() as f64
 }
 
+/// Score a clarify_route output against its gold record FIELD-BY-FIELD with
+/// normalization (D-13), mirroring [`score_parse`]. Returns one [`FieldScore`] per
+/// value-bearing field of [`RouteOut`]: `classification` (enum match, reusing the
+/// same case/space normalization as `kind`) and `targets` (resolved-link-set match,
+/// order-independent after trimming). Measures VALUE (the right route, the right
+/// resolved links) not parse rate — a structurally-valid but wrongly-classified
+/// route scores INCORRECT (T-01-12). `value_accuracy` consumes the result for the
+/// per-verb gate floor.
+pub fn score_route(out: &RouteOut, gold: &RouteGold) -> Vec<FieldScore> {
+    vec![
+        FieldScore {
+            field: "classification",
+            // Classification is a GTD-list enum — reuse the same normalization as
+            // `kind` (case-insensitive after trim) so surface form never decides it.
+            correct: kind_matches(&out.classification, &gold.expected.classification),
+        },
+        FieldScore {
+            field: "targets",
+            correct: targets_match(&out.targets, &gold.expected.targets),
+        },
+    ]
+}
+
 /// Classification enum match, normalized: case-insensitive after trimming so
-/// `"Task"` / `"task "` match `"task"` (D-13 classification normalization).
+/// `"Task"` / `"task "` match `"task"` (D-13 classification normalization). Also
+/// the normalization `score_route` reuses for the GTD `classification` enum.
 fn kind_matches(out: &str, gold: &str) -> bool {
     out.trim().eq_ignore_ascii_case(gold.trim())
+}
+
+/// Resolved-target-set match, normalized (D-13): compare the two target lists as
+/// SETS (order-independent), each id trimmed before comparison. Two routes that
+/// resolved the same links in a different order match; a missing or extra link does
+/// not. An empty list on both sides matches (no links resolved either side) — value
+/// (which links) not surface order.
+fn targets_match(out: &[String], gold: &[String]) -> bool {
+    let mut o: Vec<&str> = out.iter().map(|s| s.trim()).collect();
+    let mut g: Vec<&str> = gold.iter().map(|s| s.trim()).collect();
+    o.sort_unstable();
+    g.sort_unstable();
+    o == g
 }
 
 /// Deferral match by CALENDAR DAY, not string (D-13 ISO-date equality, Pitfall 1):
@@ -186,4 +223,76 @@ fn score_counts_per_field() {
     assert!(!kind.correct, "wrong classification scores kind incorrect");
     assert!(defer.correct && proj.correct, "per-field independence: others unaffected");
     assert!((value_accuracy(&scores) - 2.0 / 3.0).abs() < 1e-9, "2 of 3 correct");
+}
+
+#[cfg(test)]
+fn route_gold_with(input: &str, classification: &str, targets: &[&str]) -> RouteGold {
+    RouteGold {
+        input: input.to_string(),
+        expected: RouteOut {
+            classification: classification.to_string(),
+            targets: targets.iter().map(|s| s.to_string()).collect(),
+        },
+    }
+}
+
+#[cfg(test)]
+fn route_out_with(classification: &str, targets: &[&str]) -> RouteOut {
+    RouteOut {
+        classification: classification.to_string(),
+        targets: targets.iter().map(|s| s.to_string()).collect(),
+    }
+}
+
+/// VALUE not PARSE-RATE for the route verb (T-01-12): score_route compares RouteOut
+/// to gold field-by-field with normalization. The classification matches by enum
+/// (case/space-insensitive); the targets match as a SET (order-independent, trimmed).
+/// A wrong classification flips `classification` INCORRECT while `targets` stays
+/// correct (per-field independence); a wrong/missing target flips `targets`.
+#[cfg(test)]
+#[test]
+fn route_value_accuracy_field_level() {
+    let gold = route_gold_with("draft the launch onboarding email", "next_action", &["launch"]);
+
+    // Fully correct — classification enum match, target-set match → accuracy 1.0.
+    let perfect = route_out_with("next_action", &["launch"]);
+    let scores = score_route(&perfect, &gold);
+    assert_eq!(scores.len(), 2, "one FieldScore per value-bearing route field");
+    assert!(scores.iter().all(|s| s.correct), "perfect route all-correct");
+    assert_eq!(value_accuracy(&scores), 1.0);
+
+    // Classification differs only in case/space → still correct (enum normalization,
+    // value not surface form).
+    let cased = route_out_with(" Next_Action ", &["launch"]);
+    let cls = score_route(&cased, &gold)
+        .into_iter()
+        .find(|s| s.field == "classification")
+        .unwrap();
+    assert!(cls.correct, "case/space-different classification must normalize to correct");
+
+    // Targets in a different order, trimmed → set match still holds.
+    let two_gold = route_gold_with("ship it", "project", &["launch", "infra"]);
+    let reordered = route_out_with("project", &[" infra ", "launch"]);
+    let tgt = score_route(&reordered, &two_gold)
+        .into_iter()
+        .find(|s| s.field == "targets")
+        .unwrap();
+    assert!(tgt.correct, "reordered+trimmed targets must match as a set (value, not order)");
+
+    // Wrong classification only → classification incorrect, targets still correct.
+    let wrong_class = route_out_with("someday", &["launch"]);
+    let scores = score_route(&wrong_class, &gold);
+    let cls = scores.iter().find(|s| s.field == "classification").unwrap();
+    let tgt = scores.iter().find(|s| s.field == "targets").unwrap();
+    assert!(!cls.correct, "wrong classification scores incorrect");
+    assert!(tgt.correct, "per-field independence: targets unaffected");
+    assert_eq!(value_accuracy(&scores), 0.5, "1 of 2 correct");
+
+    // A missing resolved target → targets incorrect (value: which links matters).
+    let missing_target = route_out_with("next_action", &[]);
+    let tgt = score_route(&missing_target, &gold)
+        .into_iter()
+        .find(|s| s.field == "targets")
+        .unwrap();
+    assert!(!tgt.correct, "a missing resolved target scores targets incorrect");
 }
