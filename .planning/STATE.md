@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-06-15T09:15:26Z"
-last_activity: 2026-06-15 -- Completed Phase 01 Plan 01 (LLM boundary)
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-06-15T09:32:00Z"
+last_activity: 2026-06-15 -- Completed Phase 01 Plan 02 (parse verb vertical slice)
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 10
-  completed_plans: 5
-  percent: 25
+  completed_plans: 6
+  percent: 30
 ---
 
 # Project State
@@ -26,31 +26,31 @@ See: .planning/PROJECT.md (updated 2026-06-14)
 ## Current Position
 
 Phase: 01 (model-harness) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Executing Phase 01
-Last activity: 2026-06-15 -- Completed Phase 01 Plan 01 (LLM boundary)
+Last activity: 2026-06-15 -- Completed Phase 01 Plan 02 (parse verb vertical slice)
 
-Progress: [██░░░░░░░░] 17%
+Progress: [███░░░░░░░] 30%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 5
-- Average duration: ~22 min
-- Total execution time: ~108 min
+- Total plans completed: 6
+- Average duration: ~20 min
+- Total execution time: ~121 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 00 | 4 | ~97 min | ~24 min |
-| 01 | 1 | ~11 min | ~11 min |
+| 01 | 2 | ~24 min | ~12 min |
 
 **Recent Trend:**
 
-- Last 5 plans: 00-03 (~20 min, tickler), 00-02 (~22 min, capture surface), 00-04 (~30 min, journal substrate), 01-01 (~11 min, LLM boundary)
-- Trend: faster (scaffolding plan, model-free)
+- Last 5 plans: 00-02 (~22 min, capture surface), 00-04 (~30 min, journal substrate), 01-01 (~11 min, LLM boundary), 01-02 (~13 min, parse verb slice)
+- Trend: faster (model-free vertical slices)
 
 *Updated after each plan completion*
 
@@ -86,6 +86,10 @@ Recent decisions affecting current work:
 - [01-01]: the COMPLETE llm/ module tree (incl. empty embed/availability/eval placeholders) is declared up front so Plans 02-05 fill bodies without re-editing any mod.rs (parallel-safe); harness imports zero llm code (Anti-Pattern 5 / T-01-03, grep-asserted)
 - [01-01]: StubBackend is a plain `pub` struct (not #[cfg(test)]) so Plan 04's eval CLI uses it as a --stub dry-run; keeps the whole suite model-free (no network/download)
 - [01-01]: async-openai 0.41 needs chat-completion+embedding features (pull in the _api-gated typed Client) alongside byot — byot alone does not expose Client/config (deviation from plan's `byot`-only feature spec)
+- [01-02]: parse GBNF + JSON Schema constrain STRUCTURE only (kind enum, ISO-date-or-null defer_until, nullable project_id) — value accuracy (right day/link/classification) lives in the scorer, never the constraint (Pitfall 1 / D-13)
+- [01-02]: validate_against_schema is the schema-PARAMETERIZED, reusable jsonschema backstop (D-07); decode_parse validates-BEFORE-deserialize so a schema-violating raw string is rejected as LlmError::SchemaValidation and never becomes a trusted ParseOut (T-01-04); Plan 04 reuses the helper for clarify_route
+- [01-02]: defer_until is compared by chrono::NaiveDate CALENDAR DAY (not string) — same-day different-string scores correct, wrong day scores incorrect; this is what makes the gate measure VALUE not parse-rate (D-13 / T-01-05)
+- [01-02]: parse.gold.jsonl + load_parse_gold fail LOUDLY on a malformed line (no silent skip), embedded via include_str! for CI determinism (mirrors migration embedding) — inspectable, model-free gold (D-12)
 
 ### Pending Todos
 
@@ -111,8 +115,8 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-15T09:15:26Z
-Stopped at: Completed 01-01-PLAN.md
+Last session: 2026-06-15T09:32:00Z
+Stopped at: Completed 01-02-PLAN.md
 Resume file: None
 
 Pending end-of-phase human-verify (per config human_verify_mode=end-of-phase):
