@@ -69,11 +69,14 @@ cpal = { version = "0.15", optional = true }
 #   * async-openai — typed client for the OpenAI-compatible `/v1` boundary; the
 #     `byot` feature sends a custom body so llama.cpp's non-standard `grammar`
 #     field can ride alongside the standard `response_format` (never both, D-07).
+#     In 0.41 the typed `Client`/`config` live behind the `_api` feature, pulled
+#     in by the per-endpoint features — we enable `chat-completion` (the structured
+#     verbs) + `embedding` (the embed verb) so `Client::with_config` is in scope.
 #   * jsonschema    — defense-in-depth validation of decoded output (Plan 02).
 #   * async-trait   — `LlmBackend` async trait methods (mirrors voice's sync trait).
 #   * clap          — consumed by Plan 04's operator-facing eval CLI; added here so
 #     the lockfile settles once (not wired into any UI/Tauri command surface).
-async-openai = { version = "0.41.0", features = ["byot"] }
+async-openai = { version = "0.41.0", features = ["byot", "chat-completion", "embedding"] }
 jsonschema = "0.46.5"
 async-trait = "0.1.89"
 clap = { version = "4.5.61", features = ["derive"] }
