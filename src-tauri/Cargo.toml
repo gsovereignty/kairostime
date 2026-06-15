@@ -15,6 +15,15 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 # require nightly's `-Z unstable-options`.
 doctest = false
 
+# Operator-facing eval/benchmark CLI (D-19, MODEL-02) — a SEPARATE bin, deliberately
+# OUTSIDE the Tauri command surface (D-18 / T-01-11). Replays each verb per
+# {model, backend, hardware}, times with std::time::Instant, runs the adoption gate,
+# and emits a human table + a portable JSON/JSONL report. Never registered in the
+# Tauri invoke_handler.
+[[bin]]
+name = "eval"
+path = "src/bin/eval.rs"
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
