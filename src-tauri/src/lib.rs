@@ -3,12 +3,15 @@
 //! Module layout (locked by SKELETON.md):
 //!   * `store`    — the CRDT-ready op-log → materialized-view store.
 //!   * `harness`  — deterministic, model-free subsystems (capture; later tickler/journal).
+//!   * `llm`      — the one swappable model boundary; a SIBLING of `harness`, never
+//!                  imported by it (capture stays model-free, Anti-Pattern 5).
 //!   * `commands` — the only UI↔store seam (Tauri commands).
 //!
 //! The WebView is dumb: it invokes commands and never touches SQL.
 
 pub mod commands;
 pub mod harness;
+pub mod llm;
 pub mod store;
 
 use std::sync::{Arc, Mutex};
