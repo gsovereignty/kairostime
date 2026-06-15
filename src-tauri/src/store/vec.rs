@@ -30,3 +30,91 @@ pub fn register() -> Result<(), rusqlite::Error> {
     }
     Ok(())
 }
+
+use rusqlite::params;
+
+use crate::llm::backend::EMBED_DIM;
+
+use super::{Store, StoreError};
+
+impl Store {
+    /// Insert (or replace) the DERIVED embedding for `item_id` into `vec_items`.
+    ///
+    /// The vector is derived data: this writes ONLY to the separate `vec_items`
+    /// vec0 table and NEVER mutates the source capture or the op log (D-10 /
+    /// DATA-01 / CAP-03 / T-01-08). The length is asserted == [`EMBED_DIM`]
+    /// BEFORE the write so a wrong dim fails loudly and never corrupts the index
+    /// (D-09 / Pitfall 4 / T-01-07). Re-inserting the same `item_id` upserts
+    /// (the PRIMARY KEY makes the one-shot backfill safe to re-run).
+    ///
+    /// The vector is bound as a little-endian `f32` byte blob — sqlite-vec's
+    /// native `FLOAT[N]` input — via a parameterized statement (no string SQL).
+    pub fn insert_embedding(&self, item_id: &str, embedding: &[f32]) -> Result<(), StoreError> {
+        if embedding.len() != EMBED_DIM {
+            return Err(StoreError::DimMismatch {
+                expected: EMBED_DIM,
+                got: embedding.len(),
+            });
+        }
+        let mut bytes = Vec::with_capacity(embedding.len() * 4);
+        for f in embedding {
+            bytes.extend_from_slice(&f.to_le_bytes());
+        }
+        let conn = self.conn.lock().expect("store mutex poisoned");
+        // vec0 virtual tables do not implement UPSERT (`ON CONFLICT DO UPDATE`);
+        // `INSERT OR REPLACE` gives delete-then-insert upsert semantics on the
+        // `item_id` PRIMARY KEY, so re-running the one-shot backfill is safe.
+        conn.execute(
+            "INSERT OR REPLACE INTO vec_items (item_id, embedding) VALUES (?1, ?2)",
+            params![item_id, bytes],
+        )?;
+        Ok(())
+    }
+}
+
+// Named so `cargo test --lib store::vec_insert_round_trips` matches the test
+// path exactly: the derived-vector insert helper round-trips at EMBED_DIM.
+#[cfg(test)]
+mod vec_insert_round_trips {
+    use super::*;
+
+    /// Inserting a len-EMBED_DIM vector succeeds and the row is readable back
+    /// (count == 1); a wrong-dim vector errors with `DimMismatch` and never
+    /// reaches the index (D-09 / Pitfall 4).
+    #[test]
+    fn vec_insert_round_trips() {
+        let store = Store::open_in_memory().unwrap();
+
+        // A len-EMBED_DIM vector inserts and reads back.
+        let v = vec![0.25f32; EMBED_DIM];
+        store.insert_embedding("item-1", &v).unwrap();
+        {
+            let conn = store.conn.lock().unwrap();
+            let n: i64 = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM vec_items WHERE item_id = ?1",
+                    params!["item-1"],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(n, 1, "the derived vector row is readable back");
+        }
+
+        // A wrong-dim vector fails loudly and never lands.
+        let wrong = vec![0.0f32; 768];
+        let err = store.insert_embedding("item-2", &wrong).unwrap_err();
+        assert!(
+            matches!(err, StoreError::DimMismatch { expected, got } if expected == EMBED_DIM && got == 768),
+            "wrong dim must error with DimMismatch, got {err:?}"
+        );
+        let conn = store.conn.lock().unwrap();
+        let n: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM vec_items WHERE item_id = ?1",
+                params!["item-2"],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(n, 0, "a wrong-dim vector must never reach the index");
+    }
+}

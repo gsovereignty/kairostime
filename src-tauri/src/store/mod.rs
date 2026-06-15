@@ -66,6 +66,11 @@ pub enum StoreError {
     Sqlite(#[from] rusqlite::Error),
     #[error("serialization error: {0}")]
     Serde(#[from] serde_json::Error),
+    /// A vector handed to the vec0 store had the wrong dimensionality. The
+    /// storage shape is locked at `EMBED_DIM` (D-09 / Pitfall 4 / T-01-07): a
+    /// wrong dim fails LOUDLY here rather than silently corrupting the index.
+    #[error("embedding dim mismatch: expected {expected}, got {got}")]
+    DimMismatch { expected: usize, got: usize },
 }
 
 /// The embedded schema migrations. Applied in order at open.
