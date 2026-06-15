@@ -54,7 +54,7 @@ Requirements for the first milestone (spec Phases 0–3, daily/weekly/monthly rh
 - [x] **MODEL-03**: Structured model outputs use grammar/JSON-schema-constrained decoding
 - [x] **MODEL-04**: A held-out eval set measures value accuracy (not just parse rate) and gates adoption of any candidate model
 - [ ] **MODEL-05**: When no model is reachable, the app degrades gracefully to a plain GTD tool
-- [ ] **MODEL-06**: All generation and embedding run on-device by default; the model of the user never leaves the device in readable form
+- [x] **MODEL-06**: All generation and embedding run on-device by default; the model of the user never leaves the device in readable form
 
 ### Tickler
 
@@ -157,7 +157,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MODEL-03 | Phase 1 | Complete (01-02) |
 | MODEL-04 | Phase 1 | Complete (01-02) |
 | MODEL-05 | Phase 1 | Pending |
-| MODEL-06 | Phase 1 | Pending |
+| MODEL-06 | Phase 1 | Complete (01-03) |
 | CAP-01 | Phase 2 | Pending |
 | CAP-02 | Phase 2 | Pending |
 | CLAR-01 | Phase 2 | Pending |

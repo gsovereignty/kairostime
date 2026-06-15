@@ -75,7 +75,7 @@ Plans:
 **Wave 2** *(blocked on Wave 1)*
 
 - [x] 01-02-PLAN.md — Parse verb: GBNF + schema + jsonschema backstop + gold fixtures + value-accuracy scorer (MODEL-03/04)
-- [ ] 01-03-PLAN.md — Embedding: migration 0004 vec0@512 + dim-asserted embed verb + derived-only one-shot backfill (MODEL-06)
+- [x] 01-03-PLAN.md — Embedding: migration 0004 vec0@512 + dim-asserted embed verb + derived-only one-shot backfill (MODEL-06)
 
 **Wave 3** *(blocked on Wave 2)*
 
@@ -161,7 +161,7 @@ Phases execute in numeric order: 0 → 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 0. Deterministic Foundation | 4/4 | Complete | 2026-06-15 |
-| 1. Model Harness | 2/6 | In progress | - |
+| 1. Model Harness | 3/6 | In progress | - |
 | 2. Clarify & Organize | 0/TBD | Not started | - |
 | 3. The Daily Surface | 0/TBD | Not started | - |
 | 4. Learning Engine & Reviews | 0/TBD | Not started | - |

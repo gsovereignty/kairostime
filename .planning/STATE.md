@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-06-15T09:32:00Z"
-last_activity: 2026-06-15 -- Completed Phase 01 Plan 02 (parse verb vertical slice)
+stopped_at: Completed 01-03-PLAN.md
+last_updated: "2026-06-15T09:38:00Z"
+last_activity: 2026-06-15 -- Completed Phase 01 Plan 03 (embedding storage path)
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 10
-  completed_plans: 6
-  percent: 30
+  completed_plans: 7
+  percent: 35
 ---
 
 # Project State
@@ -26,30 +26,30 @@ See: .planning/PROJECT.md (updated 2026-06-14)
 ## Current Position
 
 Phase: 01 (model-harness) — EXECUTING
-Plan: 3 of 6
+Plan: 4 of 6
 Status: Executing Phase 01
-Last activity: 2026-06-15 -- Completed Phase 01 Plan 02 (parse verb vertical slice)
+Last activity: 2026-06-15 -- Completed Phase 01 Plan 03 (embedding storage path)
 
-Progress: [███░░░░░░░] 30%
+Progress: [████░░░░░░] 35%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 6
-- Average duration: ~20 min
-- Total execution time: ~121 min
+- Total plans completed: 7
+- Average duration: ~18 min
+- Total execution time: ~126 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 00 | 4 | ~97 min | ~24 min |
-| 01 | 2 | ~24 min | ~12 min |
+| 01 | 3 | ~29 min | ~10 min |
 
 **Recent Trend:**
 
-- Last 5 plans: 00-02 (~22 min, capture surface), 00-04 (~30 min, journal substrate), 01-01 (~11 min, LLM boundary), 01-02 (~13 min, parse verb slice)
+- Last 5 plans: 00-04 (~30 min, journal substrate), 01-01 (~11 min, LLM boundary), 01-02 (~13 min, parse verb slice), 01-03 (~5 min, embedding storage path)
 - Trend: faster (model-free vertical slices)
 
 *Updated after each plan completion*
@@ -90,6 +90,10 @@ Recent decisions affecting current work:
 - [01-02]: validate_against_schema is the schema-PARAMETERIZED, reusable jsonschema backstop (D-07); decode_parse validates-BEFORE-deserialize so a schema-violating raw string is rejected as LlmError::SchemaValidation and never becomes a trusted ParseOut (T-01-04); Plan 04 reuses the helper for clarify_route
 - [01-02]: defer_until is compared by chrono::NaiveDate CALENDAR DAY (not string) — same-day different-string scores correct, wrong day scores incorrect; this is what makes the gate measure VALUE not parse-rate (D-13 / T-01-05)
 - [01-02]: parse.gold.jsonl + load_parse_gold fail LOUDLY on a malformed line (no silent skip), embedded via include_str! for CI determinism (mirrors migration embedding) — inspectable, model-free gold (D-12)
+- [01-03]: migration 0004 materializes the vec0 shape Phase 0 reserved — vec_items(item_id TEXT PRIMARY KEY, embedding FLOAT[512]); the FLOAT[512] literal is coupled-by-comment to the Rust EMBED_DIM constant (D-09 / Pitfall 4 / T-01-07), so the dim lives in one place and the DDL + embed verb assert + insert-helper assert all key off it
+- [01-03]: the embed verb truncates an OVERSIZED vector to the leading EMBED_DIM dims (Matryoshka consistent-truncation rule — servers ignoring the dimensions param return native width, e.g. EmbeddingGemma-308M = 768) and errors LOUDLY on an UNDERSIZED vector; the same truncation rule MUST be applied at query time in Phase 2 semantic search
+- [01-03]: the embedding is DERIVED-ONLY — vec_items is a separate table keyed by item_id; the one-shot backfill READS the immutable captures and writes ONLY there, emitting NO op and never mutating a source item (D-10 / DATA-01 / CAP-03 / T-01-08, test-asserted op_log + payloads byte-identical)
+- [01-03]: vec0 honours neither UPSERT nor INSERT OR REPLACE on the PK — insert_embedding uses explicit delete-then-insert for upsert semantics on item_id (idempotent backfill re-run); sqlite-vec auto-extension must be registered BEFORE Connection::open (the hook fires at open, not retroactively)
 
 ### Pending Todos
 
@@ -115,8 +119,8 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-15T09:32:00Z
-Stopped at: Completed 01-02-PLAN.md
+Last session: 2026-06-15T09:38:00Z
+Stopped at: Completed 01-03-PLAN.md
 Resume file: None
 
 Pending end-of-phase human-verify (per config human_verify_mode=end-of-phase):
