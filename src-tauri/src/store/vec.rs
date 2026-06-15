@@ -61,14 +61,45 @@ impl Store {
             bytes.extend_from_slice(&f.to_le_bytes());
         }
         let conn = self.conn.lock().expect("store mutex poisoned");
-        // vec0 virtual tables do not implement UPSERT (`ON CONFLICT DO UPDATE`);
-        // `INSERT OR REPLACE` gives delete-then-insert upsert semantics on the
-        // `item_id` PRIMARY KEY, so re-running the one-shot backfill is safe.
+        // vec0 virtual tables honour neither UPSERT (`ON CONFLICT DO UPDATE`) nor
+        // `INSERT OR REPLACE` conflict resolution on the PRIMARY KEY (both raise a
+        // UNIQUE-constraint error). Explicit delete-then-insert gives upsert
+        // semantics on `item_id`, so re-running the one-shot backfill is safe.
         conn.execute(
-            "INSERT OR REPLACE INTO vec_items (item_id, embedding) VALUES (?1, ?2)",
+            "DELETE FROM vec_items WHERE item_id = ?1",
+            params![item_id],
+        )?;
+        conn.execute(
+            "INSERT INTO vec_items (item_id, embedding) VALUES (?1, ?2)",
             params![item_id, bytes],
         )?;
         Ok(())
+    }
+
+    /// The set of non-deleted items to embed, as `(item_id, text)` pairs ordered
+    /// by `id` (deterministic, mirroring `deferred_due`). This is a READ-ONLY
+    /// enumeration over the immutable `items` captures — the backfill consumes it
+    /// and writes ONLY derived vectors via [`Store::insert_embedding`], never
+    /// mutating a source item (D-10 / DATA-01 / CAP-03). `text` is extracted from
+    /// the payload (empty if absent), mirroring the views' `payload_text`.
+    pub fn items_to_embed(&self) -> Result<Vec<(String, String)>, StoreError> {
+        let conn = self.conn.lock().expect("store mutex poisoned");
+        let mut stmt = conn.prepare(
+            "SELECT id, payload FROM items WHERE status != 'deleted' ORDER BY id",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (id, payload) = row?;
+            let text = serde_json::from_str::<serde_json::Value>(&payload)
+                .ok()
+                .and_then(|v| v.get("text").and_then(|t| t.as_str().map(String::from)))
+                .unwrap_or_default();
+            out.push((id, text));
+        }
+        Ok(out)
     }
 }
 
