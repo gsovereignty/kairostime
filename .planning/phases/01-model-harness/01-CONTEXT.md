@@ -1,6 +1,7 @@
 # Phase 1: Model Harness - Context
 
 **Gathered:** 2026-06-15
+**Updated:** 2026-06-16 — added the **bundled-sidecar** decision set (D-21..D-27); revises D-02/D-03. Plans 01-01..01-05 already executed; this update reshapes the remaining **01-06** re-plan.
 **Status:** Ready for planning
 
 <domain>
@@ -37,20 +38,54 @@ CRDT engine (deferred milestone).
 ### Backend boundary & transport (MODEL-01)
 - **D-01:** Inference transport is **HTTP `/v1` via `async-openai`** — backend = URL + model name
   in config. This is the constant seam that makes model/hardware experiments a config change.
-  In-process `llama-cpp-2` is a documented future option, **not** built this phase.
-- **D-02:** **MLX is the default backend to target** on Apple Silicon (the user's dev hardware) for
-  both generation and embedding — the Apple-native fast path, behind the same `/v1` boundary
-  (no harness change). An MLX-backed `/v1` server (e.g. `mlx-lm` server, or LM Studio's MLX
-  runtime) is the intended default once validated.
-- **D-03:** **llama.cpp `llama-server` (Metal) is the grammar-constrained fallback** — used for any
-  structured verb whose constrained-decoding MLX cannot do reliably. llama.cpp's GBNF support is
-  the most mature, so the fallback path is exactly where GBNF shines.
+  In-process `llama-cpp-2` is a documented future option, **not** built this phase. *(Unchanged by
+  the sidecar decision — the bundled server still speaks `/v1` over localhost; see D-21.)*
+- **D-02:** *(REVISED 2026-06-16 by D-22/D-23.)* MLX is **no longer the bundled default**. It
+  remains the Apple-native fast path and is still benchmarked, but as an **optional external `/v1`
+  backend** the user points at (D-23) — not the shipping default — because `mlx-lm` (Python) is too
+  heavy/fragile to bundle as a Tauri sidecar. Original intent ("MLX as the fastest path on Apple
+  Silicon, behind the unchanged `/v1` boundary") is preserved via the external-override path (D-25).
+- **D-03:** *(REVISED 2026-06-16 by D-22.)* **llama.cpp `llama-server` (Metal) is promoted from
+  fallback to the bundled shipping default** (D-22) — one self-contained binary serving both
+  grammar-constrained generation and embeddings, with the most mature GBNF support. It is now the
+  primary path for all structured verbs, not just the verbs MLX can't do.
 - **D-04:** **Ollama** remains a zero-config dev/benchmark swap option (same `/v1`), not the
   shipping default.
 - **D-05:** **On-device only this phase.** Config can target only localhost/on-device backends;
   the consent + redaction path required for any remote use is **explicitly deferred** (spec §7 +
   CLAUDE.md). This makes the "model of the user never leaves the device in readable form"
   invariant (MODEL-06) trivially true.
+
+### Bundled local-model runtime — the sidecar (added 2026-06-16; MODEL-01/02/06)
+*Decision: the app should "just work" without the user manually starting model servers, while
+keeping everything on-device and the `/v1` boundary intact. Chosen over (a) manual servers — poor
+UX — and (b) in-process `llama-cpp-2` — kills runtime model-swap and the cross-`{model,backend,
+hardware}` benchmarking this phase exists to enable. Sidecar is the middle path.*
+
+- **D-21:** Local model servers are **bundled and lifecycle-managed by the app as Tauri sidecars**,
+  not started manually by the user. Transport is unchanged (still HTTP `/v1` via `async-openai`,
+  D-01): the app spawns the server and hands `OpenAiCompatBackend` a localhost URL it controls.
+  **Supersedes 01-06's original "user starts servers on localhost" assumption.**
+- **D-22:** **Bundled default runtime = llama.cpp `llama-server` (Metal)** — one self-contained
+  binary serving generation (GBNF-constrained) AND embeddings (GGUF EmbeddingGemma). Revises
+  D-02/D-03: llama.cpp-Metal is the shipping default for all structured verbs and embeddings.
+- **D-23:** **MLX is an optional, user-selectable external backend, not bundled** (Python packaging
+  burden). The MLX-vs-llama.cpp spike (01-06) still runs — via the external-override path (D-25) —
+  and MLX is adopted per-verb only if it clears the value-accuracy gate (D-14).
+- **D-24:** **Model weights are fetched on first AI use**, not bundled — pinned version + checksum
+  verification, downloaded into the app data dir with a progress affordance. Keeps the app bundle
+  light and the weight provenance pinned/inspectable.
+- **D-25:** **Sidecar is the default; config can override the base URL to any external `/v1`
+  backend** (MLX, Ollama, a dev `llama-server`). Preserves D-04 and the benchmark/experimentation
+  purpose of the phase. Still **on-device only** per D-05 — override targets localhost/LAN dev
+  backends, never cloud.
+- **D-26:** **Server lifecycle = lazy spawn on first AI use, then kept warm**; shut down on app
+  exit. App launch stays instant and capture stays fully model-free until AI is first used,
+  reinforcing the standing exit check (D-17) and graceful degradation (D-15/D-16).
+- **D-27:** Bundling/fetching the **`llama-server` binary and model weights introduces a new
+  supply-chain trust boundary**. The blocking-human legitimacy gate (01-06 Task 1) **extends** to:
+  pin the llama.cpp release (or build from source), verify the binary + weight checksums, and
+  record provenance — same discipline as the `[ASSUMED]` crates (T-01-SC).
 
 ### Structured decoding (MODEL-03)
 - **D-06:** **GBNF grammar authored per structured verb** (parse, clarify/route) is the primary
@@ -125,6 +160,12 @@ CRDT engine (deferred milestone).
 - `llm/` internal file layout beyond the architecture-prescribed
   `backend.rs` / `*_backend.rs` impls / `grammars/` / `availability.rs`.
 - Time/place of the quiet model-free indicator in the UI (reuse existing shadcn components only).
+- **Sidecar packaging mechanism** — Tauri `externalBin`/sidecar config, per-arch binary naming,
+  and how the bundled `llama-server` is invoked (flags, port selection to avoid clashes).
+- **Server readiness/health detection** — how the lifecycle manager knows the spawned server is up
+  before `available()` reports Reachable (health-probe vs `/v1/models` poll), and warm-keep policy.
+- **Weight fetch implementation** — download source, pinned version/checksum manifest location,
+  resume/retry, and where fetched weights live in the app data dir.
 
 </decisions>
 
@@ -208,8 +249,14 @@ CRDT engine (deferred milestone).
 - **Day-shape synthesis verb** and its eval coverage — Phase 3.
 - **Remote (off-device) inference + consent gate + redaction** — deferred milestone; Phase 1 is
   on-device only (D-05).
-- **In-process `llama-cpp-2` embedded inference** (no subprocess) — documented future variant; HTTP
-  `/v1` is the Phase 1 path (D-01).
+- **In-process `llama-cpp-2` embedded inference** (no subprocess) — documented future variant for a
+  "single-binary ship" milestone *after* benchmarking picks winners; HTTP `/v1` + bundled sidecar is
+  the Phase 1 path (D-01/D-21). Considered and rejected for now: kills runtime model-swap + the
+  cross-hardware benchmarking this phase exists to enable.
+- **MLX as the bundled default** — considered, rejected (D-23): `mlx-lm` is Python and too
+  heavy/fragile to package as a sidecar. MLX stays available as an external `/v1` backend (D-25).
+- **Shipping model weights inside the app bundle** — rejected (D-24) in favour of verified
+  fetch-on-first-run; bundling would bloat the download and re-ship on every update.
 - **In-app benchmark GUI screen** — considered, not chosen; CLI + report is the Phase 1 form (D-19).
 - **Backlog reprocessing of items captured while offline** — Phase 1 emits the "model returned"
   event (D-17); the actual reprocessing consumer is Phase 2.
@@ -219,4 +266,4 @@ CRDT engine (deferred milestone).
 ---
 
 *Phase: 1-Model Harness*
-*Context gathered: 2026-06-15*
+*Context gathered: 2026-06-15; sidecar decision set added 2026-06-16*

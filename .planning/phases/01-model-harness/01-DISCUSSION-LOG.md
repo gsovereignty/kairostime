@@ -9,6 +9,43 @@
 
 ---
 
+## 2026-06-16 follow-up — Bundled local-model runtime (sidecar) → D-21..D-27
+
+> Triggered mid-execution (5/6 plans done). Goal: ship a "just works" app without manual server
+> starts, before re-planning the remaining 01-06. Captured as D-21..D-27; revises D-02/D-03.
+
+### Bundled runtime / fate of MLX (D-22/D-23)
+| Option | Description | Selected |
+|--------|-------------|----------|
+| llama.cpp default, MLX optional external | Bundle self-contained llama-server (Metal); gen+GBNF+embeddings in one binary; MLX = optional external `/v1` | ✓ |
+| Bundle both llama.cpp + MLX | Honors D-02 literally, but mlx-lm (Python) is heavy/fragile to package as a sidecar | |
+| MLX only | Apple-fastest, but Python packaging burden + loses mature GBNF | |
+
+### Model weights delivery (D-24)
+| Option | Description | Selected |
+|--------|-------------|----------|
+| Fetch on first run (checksum + progress) | Light bundle, pinned/verifiable provenance, on-device | ✓ |
+| Ship weights in the bundle | Offline from install, but multi-hundred-MB bundle + re-ship per update | |
+| User supplies weights path | Lightest build, breaks "just works" UX | |
+
+### Server lifecycle (D-26)
+| Option | Description | Selected |
+|--------|-------------|----------|
+| Lazy spawn on first AI use, keep warm | Instant launch, capture stays model-free until AI used | ✓ |
+| Eager spawn on app launch | AI ready immediately, slower start + RAM always resident | |
+| Lazy + idle shutdown | Most RAM-friendly, recurring cold-start latency | |
+
+### External-backend override (D-25)
+| Option | Description | Selected |
+|--------|-------------|----------|
+| Sidecar default, external override allowed | Preserves D-04 + cross-{model,backend,hardware} benchmarking; MLX benchmarkable | ✓ |
+| Sidecar only | Simplest, kills experimentation flexibility | |
+
+**New trust boundary noted (D-27):** bundled `llama-server` binary + fetched weights extend the
+blocking-human legitimacy gate (T-01-SC) to binary/weight provenance + checksums.
+
+---
+
 ## Eval set & adoption gate (MODEL-04)
 
 ### Eval task coverage
