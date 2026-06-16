@@ -2,6 +2,7 @@
 
 **Gathered:** 2026-06-15
 **Updated:** 2026-06-16 — added the **bundled-sidecar** decision set (D-21..D-27); revises D-02/D-03. Plans 01-01..01-05 already executed; this update reshapes the remaining **01-06** re-plan.
+**Updated:** 2026-06-16 (2nd session) — user directive: *build* the bundled auto-fetching sidecar now (never ask the user to install separate packages). Added the **sidecar-BUILD** decision set (D-28..D-34), resolving the three deferred open questions (packaging mechanism, readiness/health detection, weight-fetch implementation). A **new Phase 1 plan** delivers the sidecar; **01-06 is re-scoped** so its three live-verify gates run against the bundled sidecar instead of operator-started servers.
 **Status:** Ready for planning
 
 <domain>
@@ -87,6 +88,59 @@ hardware}` benchmarking this phase exists to enable. Sidecar is the middle path.
   pin the llama.cpp release (or build from source), verify the binary + weight checksums, and
   record provenance — same discipline as the `[ASSUMED]` crates (T-01-SC).
 
+### Sidecar BUILD — packaging, fetch, lifecycle (added 2026-06-16, 2nd session; MODEL-01/02/05/06)
+*User directive: the app must "just work" with zero manual install — it ships/fetches everything
+itself. These decisions BUILD what D-21..D-27 committed to but deferred. A new Phase 1 plan
+implements them; 01-06 then live-verifies against this sidecar (not operator-started servers).*
+
+- **D-28:** **Default chat model = Qwen2.5-7B-Instruct, Q4_K_M (~4.4GB GGUF)**, auto-fetched on
+  first AI use, pinned to a HuggingFace repo id + revision with a verified checksum (D-24/D-27).
+  Chosen for strongest small-model structured/JSON output + instruction-following with excellent
+  GBNF compatibility, comfortable on Apple-Silicon unified memory. The final adoption is still
+  confirmed by the 01-06 value-accuracy gate (D-14) and recorded in `eval-baseline.json` —
+  Q5_K_M / Q8_0 are the documented fallbacks only if Q4 fails the per-verb floors. (Embeddings
+  remain **EmbeddingGemma 308M q4**, D-08, fetched the same way.)
+- **D-29:** **First-run weight fetch is background + quiet progress, never blocking.** The app
+  stays fully usable model-free while the ~4.4GB download runs; the existing
+  `ModelFreeIndicator` (D-20 feature component) is **extended to a calm "preparing model — X%"
+  state**. AI verbs light up when ready (readiness flips per D-33). No modal, no nag — carries the
+  D-15 ethos. (Reuse existing shadcn primitives only; no new `src/components/ui/` primitive.)
+- **D-30:** **Offline / download-failure at first AI use → stay model-free, auto-retry.** Reuse the
+  D-17 degradation path: app works as a plain GTD tool, the indicator shows a quiet
+  "model unavailable — will prepare when online", and the fetch auto-retries on the next AI use /
+  connectivity. No error wall.
+- **D-31:** **The `llama-server` (Metal) binary is BUNDLED prebuilt inside the signed app via
+  Tauri `externalBin`** — pinned to a specific llama.cpp release tag, checksum-verified at
+  build/package time (extends D-27). **Only the weights are fetched at runtime.** Rationale: a
+  fetched *unsigned executable* trips macOS Gatekeeper/notarization, whereas a binary bundled in
+  the signed+notarized app does not; data files (weights) have no such issue. "Auto-fetch
+  whatever it needs" still holds for the heavy part (the weights). *(Build-from-source at package
+  time was considered — more provenance but heavier CI; deferred unless the prebuilt supply chain
+  is rejected at the legitimacy gate.)*
+- **D-32:** **Bundled-binary target now = Apple Silicon macOS only** (`aarch64-apple-darwin`,
+  Metal) — matches the dev machine, D-22's Metal default, and the desktop-first roadmap. One
+  `externalBin` target; other arches (Intel macOS, Windows, Linux) add later with no harness code
+  change (the `/v1` boundary is unchanged).
+- **D-33:** **Readiness detection = poll llama-server `/health` until 200 (bounded timeout)**, then
+  let the existing `availability.rs` probe (D-17) flip to Reachable and emit the transition-only
+  "model returned" event. **Lifecycle reuses the 01-05 availability seam** — the manager does not
+  invent a parallel availability signal. **Port = OS-assigned ephemeral** (avoids clashes),
+  config-overridable per D-25. *(Claude/planner discretion on the exact ephemeral-port mechanism
+  and the warm-keep timer; lazy-spawn / keep-warm / shutdown-on-exit lifecycle is fixed by D-26.)*
+- **D-34:** **Any spawn/health failure (binary fault, port clash, OOM, weights missing) folds into
+  one unified model-free degradation path** — availability reports Unavailable, the
+  `ModelFreeIndicator` shows the calm model-free state, capture/lists/tickler/journal keep working
+  (D-15/16/17), with bounded auto-retry on next AI use. No separate error surface, no error walls.
+
+### 01-06 re-scope (this session)
+- **D-35:** **01-06's three live-verify gates run against the bundled sidecar, not
+  operator-started servers** (resolves the contradiction where D-21 superseded 01-06's "user starts
+  servers" assumption but the plan text still read manual). The sidecar's auto-fetch supplies the
+  weights; Task 1's legitimacy gate now covers the **bundled binary + fetched weights** (already
+  per D-27); Tasks 2–3 (measured baseline floors → `PLACEHOLDER_FLOORS`, live derived-only embedding
+  backfill, cross-hardware benchmark row, model-killed capture check) exercise the app-managed
+  sidecar. The new sidecar-BUILD plan is sequenced **before** 01-06 (01-06 stays last in the phase).
+
 ### Structured decoding (MODEL-03)
 - **D-06:** **GBNF grammar authored per structured verb** (parse, clarify/route) is the primary
   mechanism — the spec's named approach and the most reliable on llama.cpp.
@@ -160,12 +214,16 @@ hardware}` benchmarking this phase exists to enable. Sidecar is the middle path.
 - `llm/` internal file layout beyond the architecture-prescribed
   `backend.rs` / `*_backend.rs` impls / `grammars/` / `availability.rs`.
 - Time/place of the quiet model-free indicator in the UI (reuse existing shadcn components only).
-- **Sidecar packaging mechanism** — Tauri `externalBin`/sidecar config, per-arch binary naming,
-  and how the bundled `llama-server` is invoked (flags, port selection to avoid clashes).
-- **Server readiness/health detection** — how the lifecycle manager knows the spawned server is up
-  before `available()` reports Reachable (health-probe vs `/v1/models` poll), and warm-keep policy.
-- **Weight fetch implementation** — download source, pinned version/checksum manifest location,
-  resume/retry, and where fetched weights live in the app data dir.
+- ~~**Sidecar packaging mechanism**~~ — RESOLVED 2nd session: D-31 (bundle prebuilt `llama-server`
+  via Tauri `externalBin`, signed app) + D-32 (`aarch64-apple-darwin`/Metal only now) + D-33
+  (OS-assigned ephemeral port). Remaining planner discretion: exact invocation flags.
+- ~~**Server readiness/health detection**~~ — RESOLVED 2nd session: D-33 (poll `/health` until 200,
+  then reuse `availability.rs` to flip Reachable + emit "model returned"). Warm-keep timer is
+  planner discretion within the D-26 lazy-spawn/keep-warm/shutdown lifecycle.
+- ~~**Weight fetch implementation**~~ — RESOLVED 2nd session: D-28 (pinned HF repo+revision+checksum
+  for Qwen2.5-7B-Instruct Q4_K_M + EmbeddingGemma 308M q4) + D-29 (background fetch, quiet progress
+  via extended `ModelFreeIndicator`) + D-30 (offline→model-free+auto-retry). Remaining planner
+  discretion: resume/retry mechanics and the exact app-data-dir layout for fetched weights.
 
 </decisions>
 
@@ -266,4 +324,4 @@ hardware}` benchmarking this phase exists to enable. Sidecar is the middle path.
 ---
 
 *Phase: 1-Model Harness*
-*Context gathered: 2026-06-15; sidecar decision set added 2026-06-16*
+*Context gathered: 2026-06-15; sidecar decision set (D-21..D-27) added 2026-06-16; sidecar-BUILD decision set (D-28..D-35) added 2026-06-16 (2nd session)*

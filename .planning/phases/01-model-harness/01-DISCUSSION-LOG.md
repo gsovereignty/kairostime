@@ -177,6 +177,70 @@ blocking-human legitimacy gate (T-01-SC) to binary/weight provenance + checksums
 
 ---
 
+## 2026-06-16 (2nd session) — Build the bundled auto-fetching sidecar → D-28..D-35
+
+> Triggered mid-execution-attempt of 01-06. User directive: build the bundled sidecar that
+> D-21..D-27 committed to but deferred — the app fetches whatever it needs; users cannot be asked
+> to install separate packages. Routed: discuss → plan (re-scope Phase 1 with a new build plan;
+> 01-06 re-scoped to verify against the sidecar). Default chat-model grounded via web research
+> (InsiderLLM structured-output guide, SitePoint/Local-AI-Master 2026 local-LLM comparisons).
+
+### Default chat model (D-28)
+| Option | Description | Selected |
+|--------|-------------|----------|
+| Qwen2.5-7B-Instruct Q4_K_M (~4.4GB) | Strongest small-model structured/JSON + instruction-following; great GBNF; comfortable on Apple-Silicon unified memory | ✓ |
+| Qwen2.5-3B-Instruct (~2GB) | Faster fetch, low RAM, slightly lower ceiling on hard clarify/route | |
+| Gemma-3-4B-Instruct (~3GB) | Pairs with EmbeddingGemma (one family); structured edge behind Qwen in 2026 | |
+| Benchmark picks it | Default Qwen-7B but let the 01-06 gate decide | (folded into D-28) |
+
+**Quant:** Q4_K_M selected (standard quality/size balance); Q5_K_M / Q8_0 = documented fallbacks if Q4 fails the per-verb floors.
+
+### First-run download UX (D-29)
+| Option | Description | Selected |
+|--------|-------------|----------|
+| Background + quiet progress | App usable model-free; extend ModelFreeIndicator to "preparing model — X%" | ✓ |
+| Blocking modal with progress | shadcn Dialog+Progress blocks AI until done; interrupts flow | |
+| Explicit opt-in prompt first | Confirm ~4.4GB before downloading | |
+
+### Offline / failure at first use (D-30)
+| Option | Description | Selected |
+|--------|-------------|----------|
+| Stay model-free, auto-retry later | Reuse D-17 degradation; indicator notes "will prepare when online"; no error wall | ✓ |
+| Surface a manual Retry affordance | Same fallback + explicit Retry button | |
+
+### Binary delivery (D-31)
+| Option | Description | Selected |
+|--------|-------------|----------|
+| Bundle prebuilt, fetch only weights | Pinned llama-server (Metal) in signed app via externalBin; checksum at build time; avoids Gatekeeper block on downloaded executables | ✓ |
+| Fetch binary too on first run | Smallest bundle, but unsigned downloaded executable hits macOS Gatekeeper | |
+| Build from source at package time | Max provenance, heavier CI | |
+
+### Bundled-binary arch scope (D-32)
+| Option | Description | Selected |
+|--------|-------------|----------|
+| Apple Silicon (arm64) only | aarch64-apple-darwin + Metal; matches dev machine + D-22 + desktop-first | ✓ |
+| + Intel macOS | Adds x86_64 CPU build + non-Metal perf path | |
+| macOS + Windows + Linux | Full matrix; premature for single-user desktop milestone | |
+
+### Readiness detection (D-33)
+| Option | Description | Selected |
+|--------|-------------|----------|
+| Poll /health, reuse availability seam | Purpose-built readiness; flips availability.rs → Reachable + "model returned" event | ✓ |
+| Poll /v1/models | Confirms API surface live; heavier, later-ready | |
+
+**Notes:** Port = OS-assigned ephemeral (config-overridable per D-25); warm-keep timer = planner discretion within D-26 lifecycle.
+
+### Spawn/health failure behavior (D-34)
+| Option | Description | Selected |
+|--------|-------------|----------|
+| Unified model-free degradation | Any failure → Unavailable + ModelFreeIndicator; capture/GTD keep working; bounded auto-retry | ✓ |
+| Degrade + diagnostic detail | Same + quiet "why" + retry action | |
+
+### 01-06 re-scope (D-35)
+Live-verify gates run against the bundled sidecar, not operator-started servers. New sidecar-BUILD plan sequenced before 01-06; 01-06 stays last.
+
+---
+
 ## Claude's Discretion
 
 - Concrete per-verb accuracy floor values (from measured baselines).
