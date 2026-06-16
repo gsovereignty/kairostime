@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-04-PLAN.md
-last_updated: "2026-06-15T10:48:24Z"
+stopped_at: Phase 1 context updated — bundled-sidecar decision (D-21..D-27); 01-06 needs replan
+last_updated: "2026-06-16T03:49:00.655Z"
 last_activity: 2026-06-15 -- Completed Phase 01 Plan 04 (eval gate + clarify/route verb + benchmark CLI)
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 10
   completed_plans: 9
-  percent: 45
+  percent: 17
 ---
 
 # Project State
@@ -128,9 +128,9 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-15T10:48:24Z
-Stopped at: Completed 01-04-PLAN.md
-Resume file: None
+Last session: 2026-06-16T03:49:00.652Z
+Stopped at: Phase 1 context updated — bundled-sidecar decision (D-21..D-27); 01-06 needs replan
+Resume file: .planning/phases/01-model-harness/01-CONTEXT.md
 
 Pending end-of-phase human-verify (per config human_verify_mode=end-of-phase):
 
