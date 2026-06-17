@@ -19,7 +19,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 2: Clarify & Organize** - Model-driven inbox clarification, confidence-gated auto-filing with trust guardrail, the seven GTD lists as views, tagging, and offline semantic note search
 - [ ] **Phase 3: The Daily Surface** - The front door: 2-3 qualitatively different day-shapes with their leverage-chain "why", context/time/energy filtering, and the one-sentence override
 - [ ] **Phase 4: Learning Engine & Reviews** - Override-reason routing into inspectable artifacts, a correctable learning view, trust-ramp calibration, and AI-assisted weekly/monthly reviews
-- [ ] **Phase 5: Companion Wake-Up** - Mature dossier, charter-to-disagree values-vs-behavior gap, grounded proactive surfacing, persona continuity, and the notes knowledge graph
+- [ ] **Phase 5: Companion Wake-Up** - Mature dossier, charter to disagree values-vs-behavior gap, grounded proactive surfacing, persona continuity, and the notes knowledge graph
 
 ## Phase Details
 
@@ -99,11 +99,25 @@ Plans:
   3. Benchmarking runs from within the application: the user can run the eval/benchmark against the live, swappable model and read a measured value-accuracy baseline + cross-hardware comparison rows (latency, parse-validity, value-accuracy, peak memory, time-to-first-token) — the measured floors are written into `PLACEHOLDER_FLOORS`, replacing the Phase 1 placeholders
   4. The live on-device embedding backfill writes dim-512 derived-only vectors leaving source captures + op_log byte-identical, and capture still works with the model runtime killed (standing exit check holds)
 
-**Plans**: TBD
+**Plans**: 4 plans
 
 Plans:
 
-- [ ] TBD (run /gsd-plan-phase 1.1 to break down)
+**Wave 1**
+
+- [ ] 01.1-01-PLAN.md — Bundled sidecar lifecycle: externalBin + lazy spawn/health-poll/kill + availability fold + config default flip to bundled llama-server; notarization human-verify gate (MODEL-08)
+
+**Wave 2** *(blocked on Wave 1)*
+
+- [ ] 01.1-02-PLAN.md — Runtime weight fetch: streaming sha256 verify-before-use + atomic-rename + curated-model pin allow-list + custom add-by-repo-id + quiet download progress (MODEL-07)
+
+**Wave 3** *(blocked on Wave 1)*
+
+- [ ] 01.1-03-PLAN.md — Promote eval engine to run_eval() lib fn; calibrate PLACEHOLDER_FLOORS from a live Qwen2.5-7B run; live derived-only dim-512 backfill + model-killed capture exit check (MODEL-09/04/06/02)
+
+**Wave 4** *(blocked on Waves 2 + 3)*
+
+- [ ] 01.1-04-PLAN.md — manager.rs switch pipeline (ensure-weights → restart → run_eval → gate → persist) + Tauri command surface + Models settings panel + live fetch/switch/gate-on-switch verify (MODEL-08/09)
 
 ### Phase 2: Clarify & Organize
 
@@ -181,7 +195,7 @@ Phases execute in numeric order: 0 → 1 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 0. Deterministic Foundation | 4/4 | Complete | 2026-06-15 |
 | 1. Model Harness | 6/6 | Complete    | 2026-06-16 |
-| 1.1 In-App Model Management & Live Benchmarking | 0/TBD | Not started | - |
+| 1.1 In-App Model Management & Live Benchmarking | 0/4 | Planned | - |
 | 2. Clarify & Organize | 0/TBD | Not started | - |
 | 3. The Daily Surface | 0/TBD | Not started | - |
 | 4. Learning Engine & Reviews | 0/TBD | Not started | - |
