@@ -70,7 +70,7 @@ instead, and why.
 | Tool | Purpose | Notes |
 |------|---------|-------|
 | `cargo` + `cargo-tauri` (Tauri CLI 2.x) | Build/dev/bundle | `cargo tauri dev` / `cargo tauri build`. |
-| **Frontend: React or Svelte + shadcn/ui** | WebView UI for the morning surface | Per project UI guidance, **reuse existing shadcn components — do not author new component primitives.** Svelte gives smaller bundles; React gives the largest shadcn ecosystem. Either is fine — the harness is in Rust. |
+| **Frontend: React (WebView UI)** | WebView UI for the morning surface | Reuse the project's existing UI components where practical; authoring new components/primitives is allowed when it improves the UI (no component-library mandate). The harness is in Rust. |
 | Ollama | Optional zero-config local backend for early dev & non-technical model swapping | Keeps multiple models warm (`OLLAMA_MAX_LOADED_MODELS`); easiest "pull a model and go." Speaks the same `/v1` API, so it is a drop-in backend for the harness. |
 | `huggingface-cli` | Pull GGUF / EmbeddingGemma weights | For the model-experimentation workflow. |
 | `criterion` | Benchmark harness | Standardize the "same tasks across models/machines" comparison the project requires. |
