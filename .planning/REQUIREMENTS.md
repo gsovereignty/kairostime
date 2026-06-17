@@ -49,12 +49,15 @@ Requirements for the first milestone (spec Phases 0–3, daily/weekly/monthly rh
 
 ### Model Harness
 
-- [ ] **MODEL-01**: All parse/clarify/route/embed calls go through a single swappable backend behind an OpenAI-compatible boundary (config selects the backend)
+- [x] **MODEL-01**: All parse/clarify/route/embed calls go through a single swappable backend behind an OpenAI-compatible boundary (config selects the backend)
 - [x] **MODEL-02**: User can run the same parse/clarify/route tasks against different models on different hardware and compare results (a benchmark/eval runner)
 - [x] **MODEL-03**: Structured model outputs use grammar/JSON-schema-constrained decoding
 - [x] **MODEL-04**: A held-out eval set measures value accuracy (not just parse rate) and gates adoption of any candidate model
 - [x] **MODEL-05**: When no model is reachable, the app degrades gracefully to a plain GTD tool
 - [x] **MODEL-06**: All generation and embedding run on-device by default; the model of the user never leaves the device in readable form
+- [ ] **MODEL-07**: The app fetches model weights on-device at runtime (first-run or user-initiated), verifying each download against pinned checksums/provenance before use; nothing is statically bundled and no weights leave the device
+- [ ] **MODEL-08**: The user can change the active model at runtime; the new model is served behind the same OpenAI-compatible boundary with no rebuild, and the value-accuracy eval gate (floor + no-regression) decides per-verb adoption
+- [ ] **MODEL-09**: Benchmarking runs from within the application against the live, swappable model, producing a measured value-accuracy baseline + cross-hardware comparison rows (latency, parse-validity, value-accuracy, peak memory, time-to-first-token)
 
 ### Tickler
 
@@ -152,12 +155,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TICK-03 | Phase 0 | Complete |
 | TICK-04 | Phase 0 | Complete |
 | REFL-02 | Phase 0 | Complete (00-04) |
-| MODEL-01 | Phase 1 | Pending |
+| MODEL-01 | Phase 1 | Complete |
 | MODEL-02 | Phase 1 | Complete (01-04) |
 | MODEL-03 | Phase 1 | Complete (01-02) |
 | MODEL-04 | Phase 1 | Complete (01-02) |
 | MODEL-05 | Phase 1 | Complete (01-05) |
 | MODEL-06 | Phase 1 | Complete (01-03) |
+| MODEL-07 | Phase 1.1 | Pending |
+| MODEL-08 | Phase 1.1 | Pending |
+| MODEL-09 | Phase 1.1 | Pending |
 | CAP-01 | Phase 2 | Pending |
 | CAP-02 | Phase 2 | Pending |
 | CLAR-01 | Phase 2 | Pending |
@@ -193,6 +199,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | NOTE-02 | Phase 5 | Pending |
 
 **Coverage:**
+
 - v1 requirements: 54 total (the header's "47" undercounted; the enumerated list above contains 54 — DATA 7, CAP 5, CLAR 4, ORG 4, SURF 5, MODEL 6, TICK 4, NOTE 3, REFL 4, LEARN 5, COMP 7)
 - Mapped to phases: 54 ✓
 - Unmapped: 0 ✓

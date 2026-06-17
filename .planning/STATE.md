@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 1 sidecar-build context gathered (D-28..D-35); 01-06 re-scoped
-last_updated: "2026-06-16T07:50:35.550Z"
-last_activity: 2026-06-15 -- Completed Phase 01 Plan 04 (eval gate + clarify/route verb + benchmark CLI)
+stopped_at: Phase 1.1 context gathered
+last_updated: "2026-06-16T09:42:08.584Z"
+last_activity: 2026-06-16
 progress:
-  total_phases: 6
-  completed_phases: 1
+  total_phases: 7
+  completed_phases: 2
   total_plans: 10
-  completed_plans: 9
-  percent: 17
+  completed_plans: 10
+  percent: 29
 ---
 
 # Project State
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-14)
 
 **Core value:** The morning surface reliably produces 2-3 qualitatively different day-shapes, each with a truthful "why" (task -> project -> area -> stated values), and captures the one-sentence override that feeds tomorrow's answer.
-**Current focus:** Phase 01 — model-harness
+**Current focus:** Phase 1.1 — in-app-model-management-live-benchmarking (Phase 1 complete)
 
 ## Current Position
 
-Phase: 01 (model-harness) — EXECUTING
-Plan: 6 of 6
-Status: Executing Phase 01
-Last activity: 2026-06-15 -- Completed Phase 01 Plan 04 (eval gate + clarify/route verb + benchmark CLI)
+Phase: 01.1
+Plan: Not started
+Status: Phase 1 complete — Phase 1.1 not yet planned
+Last activity: 2026-06-16
 
 Progress: [████▌░░░░░] 45%
 
@@ -36,7 +36,7 @@ Progress: [████▌░░░░░] 45%
 
 **Velocity:**
 
-- Total plans completed: 9
+- Total plans completed: 15
 - Average duration: ~16 min
 - Total execution time: ~150 min
 
@@ -46,6 +46,7 @@ Progress: [████▌░░░░░] 45%
 |-------|-------|-------|----------|
 | 00 | 4 | ~97 min | ~24 min |
 | 01 | 5 | ~53 min | ~11 min |
+| 1 | 6 | - | - |
 
 **Recent Trend:**
 
@@ -128,13 +129,13 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-16T07:50:35.546Z
-Stopped at: Phase 1 sidecar-build context gathered (D-28..D-35); 01-06 re-scoped
-Resume file: .planning/phases/01-model-harness/01-CONTEXT.md
+Last session: 2026-06-16T09:42:08.581Z
+Stopped at: Phase 1.1 context gathered
+Resume file: .planning/phases/01.1-in-app-model-management-live-benchmarking/01.1-CONTEXT.md
 
 Pending end-of-phase human-verify (per config human_verify_mode=end-of-phase):
 
-- 01-01: package-legitimacy verification of async-openai / jsonschema / async-trait / clap (all [ASSUMED]) BEFORE any LIVE model use — blocking-human gate in Plan 06; build-only use this plan (suite stays model-free)
+- ~~01-01: package-legitimacy verification of async-openai / jsonschema / async-trait / clap (all [ASSUMED])~~ RESOLVED 2026-06-16 in 01-06 — all four verified legitimate (clean cargo tree, canonical repos, healthy downloads); llama-server b9664 pinned + checksummed. See 01-06-PROVENANCE.md.
 - 00-02 Task 1: whisper-rs package-legitimacy verification BEFORE enabling `--features whisper` (sandbox-denied crates.io lookup; checklist in 00-02-SUMMARY.md)
 - 00-02 Task 4: live OS hotkey popup + live mic→STT verbatim verification (run `cargo tauri dev --features whisper`; checklist in 00-02-SUMMARY.md; add NSMicrophoneUsageDescription to Info.plist for the live run)
 - 00-04: live journal GUI smoke (`cargo tauri dev`) — write an entry → see it re-read; the once-a-day prompt appears gently + dismisses (checklist in 00-04-SUMMARY.md)

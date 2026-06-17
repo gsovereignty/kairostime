@@ -14,7 +14,8 @@ Kairostime is built dependency-first: a deterministic, CRDT-ready substrate is l
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [ ] **Phase 0: Deterministic Foundation** - Unified CRDT-ready item store, model-free capture pipeline, tickler sweep, and the silent journal/dossier substrate seed
-- [ ] **Phase 1: Model Harness** - Single swappable OpenAI-compatible LLM boundary with grammar-constrained decoding, cross-hardware benchmarking, value-accuracy eval gate, and graceful degradation
+- [x] **Phase 1: Model Harness** - Single swappable OpenAI-compatible LLM boundary with grammar-constrained decoding, cross-hardware benchmarking, value-accuracy eval gate, and graceful degradation (completed 2026-06-16)
+- [ ] **Phase 1.1: In-App Model Management & Live Benchmarking** (INSERTED) - Runtime model fetch/swap with provenance-checked downloads, in-app benchmarking → measured eval floors, and the live confirmation of MODEL-02/04/06
 - [ ] **Phase 2: Clarify & Organize** - Model-driven inbox clarification, confidence-gated auto-filing with trust guardrail, the seven GTD lists as views, tagging, and offline semantic note search
 - [ ] **Phase 3: The Daily Surface** - The front door: 2-3 qualitatively different day-shapes with their leverage-chain "why", context/time/energy filtering, and the one-sentence override
 - [ ] **Phase 4: Learning Engine & Reviews** - Override-reason routing into inspectable artifacts, a correctable learning view, trust-ramp calibration, and AI-assisted weekly/monthly reviews
@@ -84,7 +85,25 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3)*
 
-- [ ] 01-06-PLAN.md — Live verify (human): package-legitimacy gate + MLX-vs-llama.cpp spike + baseline floors + live backfill + benchmark row (MODEL-02/04/06)
+- [x] 01-06-PLAN.md — Package + bundled-runtime legitimacy gate: 4 crates verified + llama-server `b9664` pinned/checksummed (provenance in 01-06-PROVENANCE.md). Live eval/baseline-floors/backfill/benchmark RE-SCOPED to Phase 1.1 (in-app, dynamic)
+
+### Phase 01.1: In-App Model Management & Live Benchmarking (INSERTED)
+
+**Goal**: The app fetches, swaps, and benchmarks on-device models at runtime — model selection is a live product capability, not a build-time pin. The bundled `llama-server` sidecar (or in-process runtime) is managed by the app; weights are fetched dynamically with provenance + checksum verification (recompute-and-compare against the pins recorded in Phase 1's `01-06-PROVENANCE.md`); the active model is swappable behind the existing OpenAI-compatible boundary without a rebuild; and benchmarking runs from within the application against the live, swappable model. This is where MODEL-02/04/06 get their LIVE confirmation (Phase 1 shipped the model-free mechanisms; this phase proves them against a real on-device model).
+**Depends on**: Phase 1
+**Requirements**: MODEL-07, MODEL-08, MODEL-09
+**Success Criteria** (what must be TRUE):
+
+  1. The app fetches model weights on-device at runtime (first-run or user-initiated), verifying each download's checksum/provenance against pinned values before use; nothing is statically bundled and no weights leave the device
+  2. The user can change the active model at runtime — the new model is served behind the same OpenAI-compatible boundary with no rebuild, and the existing value-accuracy eval gate (floor + no-regression) decides per-verb adoption of any newly selected model
+  3. Benchmarking runs from within the application: the user can run the eval/benchmark against the live, swappable model and read a measured value-accuracy baseline + cross-hardware comparison rows (latency, parse-validity, value-accuracy, peak memory, time-to-first-token) — the measured floors are written into `PLACEHOLDER_FLOORS`, replacing the Phase 1 placeholders
+  4. The live on-device embedding backfill writes dim-512 derived-only vectors leaving source captures + op_log byte-identical, and capture still works with the model runtime killed (standing exit check holds)
+
+**Plans**: TBD
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 1.1 to break down)
 
 ### Phase 2: Clarify & Organize
 
@@ -161,7 +180,8 @@ Phases execute in numeric order: 0 → 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 0. Deterministic Foundation | 4/4 | Complete | 2026-06-15 |
-| 1. Model Harness | 5/6 | In progress | - |
+| 1. Model Harness | 6/6 | Complete    | 2026-06-16 |
+| 1.1 In-App Model Management & Live Benchmarking | 0/TBD | Not started | - |
 | 2. Clarify & Organize | 0/TBD | Not started | - |
 | 3. The Daily Surface | 0/TBD | Not started | - |
 | 4. Learning Engine & Reviews | 0/TBD | Not started | - |
