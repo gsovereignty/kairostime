@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Phase 1.1 context gathered
-last_updated: "2026-06-17T10:30:19.946Z"
-last_activity: 2026-06-17 -- Phase 01.1 planning complete
+status: paused
+stopped_at: Phase 1.1 planned — execution paused before start (see README.md)
+last_updated: "2026-06-17T12:33:17.309Z"
+last_activity: 2026-06-17 -- Paused before Phase 01.1 execution; README resume guide written
 progress:
   total_phases: 7
   completed_phases: 2
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-14)
 
 **Core value:** The morning surface reliably produces 2-3 qualitatively different day-shapes, each with a truthful "why" (task -> project -> area -> stated values), and captures the one-sentence override that feeds tomorrow's answer.
-**Current focus:** Phase 1.1 — in-app-model-management-live-benchmarking (Phase 1 complete)
+**Current focus:** Phase 01.1 — in-app-model-management-live-benchmarking
 
 ## Current Position
 
-Phase: 01.1
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-06-17 -- Phase 01.1 planning complete
+Phase: 01.1 (in-app-model-management-live-benchmarking) — PLANNED, PAUSED (not started)
+Plan: 0 of 4 (all 4 plans written; no execution yet)
+Status: Paused before Phase 01.1 execution — resume with `/gsd-execute-phase 1.1`
+Last activity: 2026-06-17 -- Paused before Phase 01.1 execution; README resume guide written
 
 Progress: [████▌░░░░░] 45%
 
@@ -129,8 +129,8 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-16T09:42:08.581Z
-Stopped at: Phase 1.1 context gathered
+Last session: 2026-06-17
+Stopped at: Paused before Phase 01.1 execution — see README.md for the full resume guide (checkpoint-dense phase; pending execution-mode decision)
 Resume file: .planning/phases/01.1-in-app-model-management-live-benchmarking/01.1-CONTEXT.md
 
 Pending end-of-phase human-verify (per config human_verify_mode=end-of-phase):
